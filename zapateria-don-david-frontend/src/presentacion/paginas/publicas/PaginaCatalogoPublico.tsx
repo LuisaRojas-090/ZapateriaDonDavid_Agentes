@@ -166,7 +166,7 @@ export function PaginaCatalogoPublico() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       <BannerCatalogo
         totalSucursales={sucursales.datos?.length ?? null}
         alVerOfertas={() => setSoloOfertas(true)}

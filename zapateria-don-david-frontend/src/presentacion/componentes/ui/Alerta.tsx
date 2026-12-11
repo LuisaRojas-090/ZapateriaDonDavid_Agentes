@@ -44,7 +44,7 @@ export function Alerta({ tono = 'info', titulo, children, icono, acciones, alCer
               type="button"
               onClick={alCerrar}
               aria-label="Cerrar aviso"
-              className="rounded-md p-1 opacity-70 transition-all duration-150 ease-in-out hover:bg-black/5 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+              className="rounded-lg p-1 opacity-70 transition-all duration-150 ease-in-out hover:bg-black/5 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
             >
               <Icono nombre="close" tamano="sm" />
             </button>

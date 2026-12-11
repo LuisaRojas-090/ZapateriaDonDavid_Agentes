@@ -63,7 +63,7 @@ export function PaginaDetalleProductoPublico() {
   const sucursales = useCarga(() => casosUso.catalogo.listarSucursales.ejecutar(), []);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <nav aria-label="Ruta de navegación" className="text-sm">
           <Link to="/catalogo" className="inline-flex items-center gap-1 font-medium text-brand-primary-700 hover:underline">
@@ -182,7 +182,7 @@ function DetalleModelo({ producto, variantes, sucursales }: DatosDetalle & { suc
   return (
     <article className="space-y-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        <div className="relative aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-white">
           <ImagenCalzado src={variante.imagen_url ?? producto.imagen_url} alt={`${variante.marca} ${variante.modelo} color ${variante.color}`} />
           {variante.en_oferta && (
             <span className="absolute left-4 top-4">

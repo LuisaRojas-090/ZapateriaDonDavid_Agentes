@@ -9,7 +9,7 @@
  * - Todas las páginas se cargan con `React.lazy` (un fragmento por pantalla).
  * - `/` → `/catalogo`; rutas inexistentes → `PaginaNoEncontrada` dentro del layout que corresponda a la sesión.
  */
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   ETIQUETAS_ROL,
@@ -26,6 +26,7 @@ import {
   Boton,
   Cajon,
   ElementoNavegacion,
+  EstadoError,
   Icono,
   IndicadorConexion,
   Selector,
@@ -41,8 +42,12 @@ import { RUTAS_AUTENTICACION } from './rutasAutenticacion';
 // Carga diferida de pantallas (las páginas usan exportaciones con nombre)
 // ===========================================================================
 
+/** `React.lazy` sobre una exportación con nombre; expone `precargar` para descargar el fragmento por adelantado. */
 function perezosa<M extends Record<string, unknown>, K extends keyof M>(cargar: () => Promise<M>, nombre: K) {
-  return lazy(async () => ({ default: (await cargar())[nombre] as ComponentType }));
+  return Object.assign(
+    lazy(async () => ({ default: (await cargar())[nombre] as ComponentType })),
+    { precargar: () => cargar().then(() => undefined) },
+  );
 }
 
 const PaginaCatalogoPublico = perezosa(() => import('../paginas/publicas/PaginaCatalogoPublico'), 'PaginaCatalogoPublico');
@@ -67,6 +72,41 @@ const PaginaGestionEmpleados = perezosa(() => import('../paginas/internas/Pagina
 const PaginaGestionSucursales = perezosa(() => import('../paginas/internas/PaginaGestionSucursales'), 'PaginaGestionSucursales');
 const PaginaRegistroPersonal = perezosa(() => import('../paginas/internas/PaginaRegistroPersonal'), 'PaginaRegistroPersonal');
 
+/**
+ * Las sucursales tienen conexión intermitente (sección 2.3 del PDF): al entrar al sistema se descargan
+ * en segundo plano las pantallas internas que el rol puede abrir, para que sigan disponibles sin red.
+ */
+function precargarPantallas(paginas: { precargar: () => Promise<void> }[]) {
+  const ejecutar = () => {
+    for (const p of paginas) void p.precargar().catch(() => undefined);
+  };
+  const ventana = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+  if (ventana.requestIdleCallback) ventana.requestIdleCallback(ejecutar);
+  else window.setTimeout(ejecutar, 1500);
+}
+
+/** Si un fragmento no se puede descargar (p. ej. sin red), muestra un aviso con reintento en lugar de dejar la pantalla en blanco. */
+class LimiteErrorCarga extends Component<{ children: ReactNode }, { fallo: boolean }> {
+  state = { fallo: false };
+
+  static getDerivedStateFromError() {
+    return { fallo: true };
+  }
+
+  render() {
+    if (!this.state.fallo) return this.props.children;
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <EstadoError
+          titulo="No se pudo abrir esta pantalla"
+          mensaje="Parece que la conexión se interrumpió mientras se descargaba. Verifica la red e inténtalo de nuevo."
+          alReintentar={() => window.location.reload()}
+        />
+      </div>
+    );
+  }
+}
+
 // ===========================================================================
 // Configuración de navegación (presentación de los módulos del dominio)
 // ===========================================================================
@@ -74,7 +114,9 @@ const PaginaRegistroPersonal = perezosa(() => import('../paginas/internas/Pagina
 type ClaveModulo = ModuloSistema['clave'];
 
 /** Pantalla, icono, grupo y mensaje de acceso denegado de cada módulo. */
-const PRESENTACION_MODULO: Record<ClaveModulo, { icono: string; grupo: GrupoMenu; pagina: ComponentType; denegado: string; roles?: readonly RolUsuario[] }> = {
+type PaginaPerezosa = ReturnType<typeof perezosa>;
+
+const PRESENTACION_MODULO: Record<ClaveModulo, { icono: string; grupo: GrupoMenu; pagina: PaginaPerezosa; denegado: string; roles?: readonly RolUsuario[] }> = {
   panel: { icono: 'dashboard', grupo: 'General', pagina: PaginaPanelPrincipal, denegado: 'Tu cuenta no tiene acceso al panel.' },
   'punto-venta': { icono: 'point_of_sale', grupo: 'Ventas', pagina: PaginaPuntoVenta, denegado: 'Tu rol no puede registrar ventas.' },
   apartados: { icono: 'bookmark', grupo: 'Ventas', pagina: PaginaGestionApartados, denegado: 'Tu rol no tiene acceso a los apartados.' },
@@ -191,19 +233,23 @@ export function AppRouter() {
 
 /** `Suspense` con indicador mientras llega el fragmento de la pantalla. */
 function CargaDiferida({ children, pantallaCompleta = false }: { children: ReactNode; pantallaCompleta?: boolean }) {
+  // La clave por ruta reinicia el límite de error al navegar a otra pantalla.
+  const { pathname } = useLocation();
   return (
-    <Suspense
-      fallback={
-        <div className={cx('flex items-center justify-center', pantallaCompleta ? 'min-h-screen bg-slate-50' : 'min-h-[50vh]')} role="status">
-          <div className="flex flex-col items-center gap-3 text-slate-500">
-            <Spinner tamano="lg" className="text-brand-primary-600" />
-            <p className="text-sm">Cargando…</p>
+    <LimiteErrorCarga key={pathname}>
+      <Suspense
+        fallback={
+          <div className={cx('flex items-center justify-center', pantallaCompleta ? 'min-h-screen bg-slate-50' : 'min-h-[50vh]')} role="status">
+            <div className="flex flex-col items-center gap-3 text-slate-500">
+              <Spinner tamano="lg" className="text-brand-primary-600" />
+              <p className="text-sm">Cargando…</p>
+            </div>
           </div>
-        </div>
-      }
-    >
-      {children}
-    </Suspense>
+        }
+      >
+        {children}
+      </Suspense>
+    </LimiteErrorCarga>
   );
 }
 
@@ -505,6 +551,11 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
   const insignias: Partial<Record<ClaveModulo, number>> = { traspasos: traspasosPendientes };
 
   useEffect(() => setCajonAbierto(false), [ubicacion.pathname]);
+
+  // Descarga anticipada de las pantallas del rol (operación sin red en sucursal).
+  useEffect(() => {
+    precargarPantallas(modulos.map((m) => PRESENTACION_MODULO[m.clave].pagina));
+  }, [modulos]);
 
   const rapidos = ACCESOS_RAPIDOS[rol]
     .map((clave) => modulos.find((m) => m.clave === clave))

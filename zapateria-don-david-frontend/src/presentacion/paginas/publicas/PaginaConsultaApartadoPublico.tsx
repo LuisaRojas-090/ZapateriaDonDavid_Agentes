@@ -77,7 +77,7 @@ export function PaginaConsultaApartadoPublico() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       <main className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
         <header className="text-center">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-primary-50 text-brand-primary-700">

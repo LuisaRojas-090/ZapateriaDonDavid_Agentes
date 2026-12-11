@@ -18,7 +18,7 @@ export function PaginaDirectorioSucursalesPublico() {
   const lista = [...(sucursales.datos ?? [])].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="bg-slate-50">
       <header className="bg-gradient-to-br from-brand-primary-800 to-brand-primary-600 text-white">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-accent-200">Zapatería Don David</p>

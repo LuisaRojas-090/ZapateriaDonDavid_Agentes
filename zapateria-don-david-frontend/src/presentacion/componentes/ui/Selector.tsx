@@ -215,7 +215,7 @@ export function Selector<T extends string = string>({
                     placeholder="Buscar…"
                     aria-label="Filtrar opciones"
                     aria-controls={idLista}
-                    className="h-9 w-full rounded-md border border-slate-200 bg-slate-50 pl-8 pr-2 text-sm focus:border-brand-primary-500 focus:outline-none focus:ring-2 focus:ring-brand-primary-200"
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2 text-sm focus:border-brand-primary-500 focus:outline-none focus:ring-2 focus:ring-brand-primary-200"
                   />
                 </div>
               </div>
