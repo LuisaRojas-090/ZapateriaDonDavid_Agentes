@@ -25,6 +25,12 @@ export interface FiltrosSucursales {
   solo_activas?: boolean;
 }
 
+/** Vista del Dueño en `GET /api/sucursales`: personal activo y pares en stock por tienda. */
+export interface SucursalConResumen extends Sucursal {
+  personal_activo: number;
+  pares_en_stock: number;
+}
+
 // ── Empleados ──
 export interface FiltrosEmpleados {
   alcance: AlcanceSucursal;
@@ -39,6 +45,15 @@ export type CambiosEmpleado = Pick<Empleado, 'nombre_completo' | 'correo' | 'tel
 export interface FiltrosClientes {
   /** Nombre o teléfono. */
   busqueda?: string;
+  /** Sucursal con la que se calcula el resumen de apartados (`null` = todas). */
+  alcance?: AlcanceSucursal;
+}
+
+/** Fila del directorio: cliente con el resumen de sus apartados VIGENTES. */
+export interface ClienteConResumen extends Cliente {
+  apartados_vigentes: number;
+  /** Suma de `saldo_restante` de sus apartados VIGENTES, en centavos. */
+  saldo_pendiente_total: Centavos;
 }
 
 export interface ClienteConApartados extends Cliente {
@@ -64,8 +79,17 @@ export interface FiltrosInventario {
 
 /** Calzado con la existencia de la sucursal consultada y el desglose por sucursal. */
 export interface CalzadoConExistencias extends Calzado {
+  /** Unidades en la sucursal del alcance (`null` en la vista consolidada del Dueño). */
   existencia_sucursal: number | null;
-  existencias: Pick<ExistenciaSucursal, 'sucursal_id' | 'cantidad'>[];
+  /** Suma de todas las sucursales. */
+  existencia_total: number;
+  existencias: (Pick<ExistenciaSucursal, 'sucursal_id' | 'cantidad'> & { sucursal_nombre: string })[];
+}
+
+/** Registro de la bitácora con los nombres legibles de quién y desde dónde. */
+export interface HistorialPrecioDetallado extends HistorialPrecio {
+  usuario_nombre: string;
+  sucursal_nombre: string | null;
 }
 
 export type CambiosDescriptivosCalzado = Pick<
@@ -81,9 +105,14 @@ export type CambiosPreciosCalzado = Pick<
 export interface RepositorioCatalogos {
   // Sucursales
   listarSucursales(filtros: FiltrosSucursales): Promise<Sucursal[]>;
+  listarSucursalesConResumen(filtros: FiltrosSucursales): Promise<SucursalConResumen[]>;
   buscarSucursalPorId(sucursalId: string): Promise<Sucursal | null>;
   existeClaveSucursal(clave: string, excluirId?: string): Promise<boolean>;
-  /** Crea la sucursal y su `ConfiguracionSucursal` provisional en la misma transacción. */
+  existeNombreSucursal(nombre: string, excluirId?: string): Promise<boolean>;
+  /**
+   * Crea la sucursal, su `ConfiguracionSucursal` provisional y sus existencias en 0 para
+   * todo el catálogo, en la misma transacción.
+   */
   crearSucursal(contexto: ContextoTransaccional, sucursal: Sucursal, configuracion: ConfiguracionSucursal): Promise<Sucursal>;
   actualizarSucursal(contexto: ContextoTransaccional, sucursal: Sucursal): Promise<Sucursal>;
 
@@ -98,7 +127,7 @@ export interface RepositorioCatalogos {
   cambiarEstadoEmpleado(contexto: ContextoTransaccional, empleadoId: string, activo: boolean): Promise<Empleado>;
 
   // Clientes
-  listarClientes(filtros: FiltrosClientes, paginacion: Paginacion): Promise<ResultadoPaginado<Cliente>>;
+  listarClientes(filtros: FiltrosClientes, paginacion: Paginacion): Promise<ResultadoPaginado<ClienteConResumen>>;
   buscarClientePorId(clienteId: string): Promise<Cliente | null>;
   buscarClienteConApartados(clienteId: string, alcance: AlcanceSucursal): Promise<ClienteConApartados | null>;
   crearCliente(contexto: ContextoTransaccional, cliente: Cliente): Promise<Cliente>;
@@ -106,7 +135,9 @@ export interface RepositorioCatalogos {
 
   // Inventario
   listarInventario(filtros: FiltrosInventario, paginacion: Paginacion): Promise<ResultadoPaginado<CalzadoConExistencias>>;
-  buscarCalzadoPorId(calzadoId: string): Promise<CalzadoConExistencias | null>;
+  buscarCalzadoPorId(calzadoId: string, alcance?: AlcanceSucursal): Promise<CalzadoConExistencias | null>;
+  /** `SELECT … FOR UPDATE`: fija los precios vigentes mientras dura la transacción. */
+  bloquearCalzado(contexto: ContextoTransaccional, calzadoId: string): Promise<Calzado | null>;
   /** Índice único (marca, modelo, color, talla). */
   existeCombinacionCalzado(
     combinacion: Pick<Calzado, 'marca' | 'modelo' | 'color' | 'talla'>,
@@ -132,5 +163,5 @@ export interface RepositorioCatalogos {
     precios: CambiosPreciosCalzado,
     historial: HistorialPrecio,
   ): Promise<Calzado>;
-  listarHistorialPrecios(calzadoId: string, paginacion: Paginacion): Promise<ResultadoPaginado<HistorialPrecio>>;
+  listarHistorialPrecios(calzadoId: string, paginacion: Paginacion): Promise<ResultadoPaginado<HistorialPrecioDetallado>>;
 }
