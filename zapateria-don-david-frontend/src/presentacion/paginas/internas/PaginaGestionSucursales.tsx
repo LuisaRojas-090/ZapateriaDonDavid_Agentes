@@ -66,7 +66,7 @@ interface Indicadores {
 }
 
 export function PaginaGestionSucursales() {
-  const { empleado: actor, rol, tienePermiso } = useSesionActiva();
+  const { empleado: actor, rol, tienePermiso, recargarSucursales } = useSesionActiva();
   const toast = useToast();
   const esDueno = tieneAccesoGlobal(rol);
   const puedeGestionar = tienePermiso('sucursales.gestionar');
@@ -125,7 +125,8 @@ export function PaginaGestionSucursales() {
   const personal = (id: Id) => indicadores.datos?.personal?.get(id) ?? 0;
 
   async function recargarTodo() {
-    await Promise.all([sucursales.recargar(true), indicadores.recargar(true)]);
+    // También la lista de la sesión, para que el selector de sucursal activa refleje altas y cambios.
+    await Promise.all([sucursales.recargar(true), indicadores.recargar(true), recargarSucursales()]);
   }
 
   async function cambiarActiva(s: Sucursal, activa: boolean) {

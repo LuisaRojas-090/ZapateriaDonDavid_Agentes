@@ -1,6 +1,10 @@
 /**
  * Piezas compartidas de los módulos maestros (agente 06-crud):
  * encabezado de módulo, barra de filtros, carga de listas y traducción de errores de casos de uso.
+ *
+ * Módulo compartido aprobado por el Orquestador (2026-12-11). Dueño: agente 06-crud.
+ * Los agentes 07, 08 y 09 pueden importarlo, pero no modificarlo; los cambios se piden a 06.
+ * Solo depende de `@/dominio` y `@/presentacion/componentes/ui` (sin casos de uso ni contexto).
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ErrorValidacion, esErrorNegocio } from '@/dominio';
