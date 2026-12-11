@@ -80,6 +80,17 @@ export function uuidConsulta(req: Request, clave: string): string | undefined {
   return valor;
 }
 
+/** Fecha ISO 8601 del query string (`AAAA-MM-DD` o instante completo). */
+export function fechaConsulta(req: Request, clave: string): Date | undefined {
+  const valor = valorConsulta(req, clave);
+  if (valor === undefined) return undefined;
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) {
+    throw new ErrorValidacion('Revisa los filtros.', { [clave]: ['Debe ser una fecha válida (AAAA-MM-DD).'] });
+  }
+  return fecha;
+}
+
 export function paginacionDe(req: Request): Paginacion {
   return normalizarPaginacion(valorConsulta(req, 'pagina'), valorConsulta(req, 'por_pagina'));
 }
