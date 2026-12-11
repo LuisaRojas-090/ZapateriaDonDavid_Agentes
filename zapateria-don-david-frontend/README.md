@@ -24,3 +24,4 @@ npm run build             # verificación de tipos + compilación de producción
 Para cambiar de datos simulados a la API real se usa solo `VITE_USE_MOCKS=false`, sin tocar ninguna pantalla.
 
 Contratos, reglas de campos, casos de uso, endpoints REST y credenciales de prueba: [`docs/CONTRATOS.md`](docs/CONTRATOS.md).
+- Sistema de diseño, componentes UI, patrones responsivos e impresión: [`docs/UI.md`](docs/UI.md).

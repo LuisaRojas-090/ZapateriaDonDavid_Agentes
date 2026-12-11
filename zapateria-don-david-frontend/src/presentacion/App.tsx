@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { ProveedorToast } from './componentes/ui';
 import { PaginaInicioProvisional } from './paginas/PaginaInicioProvisional';
 
 /**
@@ -7,10 +8,12 @@ import { PaginaInicioProvisional } from './paginas/PaginaInicioProvisional';
  */
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="*" element={<PaginaInicioProvisional />} />
-      </Routes>
-    </BrowserRouter>
+    <ProveedorToast>
+      <BrowserRouter>
+        <Routes>
+          <Route path="*" element={<PaginaInicioProvisional />} />
+        </Routes>
+      </BrowserRouter>
+    </ProveedorToast>
   );
 }

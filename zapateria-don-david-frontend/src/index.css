@@ -1,3 +1,126 @@
+@import 'animate.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+  :root {
+    /* Duración estándar de Animate.css (modales, cajones, toasts). */
+    --animate-duration: 300ms;
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
+
+  /* Foco visible consistente para cualquier elemento enfocable sin estilo propio. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-primary-400 ring-offset-2 ring-offset-white;
+  }
+
+  /* Cifras alineadas en tablas, KPI y tickets. */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --animate-duration: 1ms;
+    }
+    *,
+    *::before,
+    *::after {
+      transition-duration: 1ms !important;
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Iconos: Google Fonts · Material Symbols Outlined                    */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .material-symbols-outlined {
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 20px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    flex-shrink: 0;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings:
+      'FILL' 0,
+      'wght' 400,
+      'GRAD' 0,
+      'opsz' 20;
+  }
+
+  .material-symbols-outlined.icono-relleno {
+    font-variation-settings:
+      'FILL' 1,
+      'wght' 400,
+      'GRAD' 0,
+      'opsz' 20;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Impresión: tickets internos, comprobantes de apartado y cortes      */
+/* ------------------------------------------------------------------ */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  /* Cualquier elemento marcado como no imprimible (menús, toasts, botones). */
+  [data-no-imprimir] {
+    display: none !important;
+  }
+
+  /* <ZonaImpresion>: si existe en la página, solo se imprime su contenido. */
+  body:has(.zona-impresion) * {
+    visibility: hidden;
+  }
+  body:has(.zona-impresion) .zona-impresion,
+  body:has(.zona-impresion) .zona-impresion * {
+    visibility: visible;
+  }
+  .zona-impresion {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+
+  /* Evita cortar filas o bloques del ticket entre páginas. */
+  tr,
+  .evitar-corte {
+    break-inside: avoid;
+  }
+
+  a[href]::after {
+    content: none !important;
+  }
+}
