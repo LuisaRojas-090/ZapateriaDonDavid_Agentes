@@ -4,7 +4,8 @@
  * Integridad transaccional:
  * - `bloquearExistencia` toma `SELECT … FOR UPDATE` sobre la fila de `existencias_sucursal`;
  *   el caso de uso bloquea en orden estable (calzado_id / sucursal_id) para no interbloquear.
- * - `ajustarExistencia` es un único UPSERT; el CHECK `cantidad >= 0` es la última barrera y
+ * - `ajustarExistencia` hace un UPDATE condicionado (`cantidad + delta >= 0`) y solo inserta con
+ *   delta positivo; el CHECK `cantidad >= 0` sigue como última barrera y
  *   su violación se traduce a 409 (nunca queda stock negativo).
  * - `buscarTraspasoParaActualizar` bloquea la fila del traspaso y `resolverTraspaso` solo
  *   actualiza si sigue PENDIENTE: dos autorizaciones simultáneas no mueven stock dos veces.
@@ -156,15 +157,33 @@ export class PgRepositorioLogistica implements RepositorioLogistica {
     sucursalId: string,
     calzadoId: string,
     delta: number,
-  ): Promise<void> {
-    if (delta === 0) return;
-    await ejecutar(
-      clienteDeContexto(contexto),
-      `INSERT INTO existencias_sucursal (sucursal_id, calzado_id, cantidad) VALUES ($1, $2, $3)
-       ON CONFLICT ON CONSTRAINT uq_existencias_sucursal_sku
-       DO UPDATE SET cantidad = existencias_sucursal.cantidad + EXCLUDED.cantidad, actualizado_en = now()`,
+  ): Promise<number> {
+    const cliente = clienteDeContexto(contexto);
+    const actualizacion = await ejecutar(
+      cliente,
+      `UPDATE existencias_sucursal
+          SET cantidad = cantidad + $3::int, actualizado_en = now()
+        WHERE sucursal_id = $1 AND calzado_id = $2 AND cantidad + $3::int >= 0
+        RETURNING cantidad`,
       [sucursalId, calzadoId, delta],
     );
+    if ((actualizacion.rowCount ?? 0) > 0) {
+      return leerEntero(comoRegistro(actualizacion.rows[0], 'ExistenciaSucursal'), 'cantidad', 'ExistenciaSucursal');
+    }
+    // Sin fila actualizada: o no hay existencia registrada, o quedaría negativa. Un INSERT
+    // con delta negativo violaría el CHECK antes de resolver el ON CONFLICT, así que se corta aquí.
+    if (delta < 0) {
+      throw new ErrorConflictoNegocio('Stock insuficiente: otra operación tomó las últimas unidades.');
+    }
+    const insercion = await ejecutar(
+      cliente,
+      `INSERT INTO existencias_sucursal (sucursal_id, calzado_id, cantidad) VALUES ($1, $2, $3::int)
+       ON CONFLICT (sucursal_id, calzado_id)
+       DO UPDATE SET cantidad = existencias_sucursal.cantidad + EXCLUDED.cantidad, actualizado_en = now()
+       RETURNING cantidad`,
+      [sucursalId, calzadoId, delta],
+    );
+    return leerEntero(comoRegistro(insercion.rows[0], 'ExistenciaSucursal'), 'cantidad', 'ExistenciaSucursal');
   }
 
   // ─────────────── Movimientos ───────────────

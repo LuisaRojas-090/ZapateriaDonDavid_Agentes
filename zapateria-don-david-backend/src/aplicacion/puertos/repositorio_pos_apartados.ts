@@ -44,7 +44,7 @@ export interface RepositorioPosApartados {
     calzadoIds: readonly string[],
   ): Promise<Map<string, number>>;
   /** `delta` negativo descuenta, positivo reintegra. El CHECK `cantidad >= 0` es la última defensa. */
-  ajustarExistencia(contexto: ContextoTransaccional, sucursalId: string, calzadoId: string, delta: number): Promise<void>;
+  ajustarExistencia(contexto: ContextoTransaccional, sucursalId: string, calzadoId: string, delta: number): Promise<number>;
 
   // Ventas
   insertarVenta(contexto: ContextoTransaccional, venta: Venta): Promise<Venta>;
