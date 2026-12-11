@@ -36,9 +36,11 @@ Menú lateral interno filtrado dinámicamente según rol:
 6. `Traspasos entre Sucursales` (`/traspasos-sucursales`) — Dueño, Gerente, Almacenista (con badge contador de pendientes).
 7. `Directorio de Clientes` (`/directorio-clientes`) — Dueño, Gerente, Vendedor.
 8. `Corte de Caja e Informes` (`/caja-informes`) — Dueño, Gerente.
-9. `Empleados y Roles` (`/gestion-empleados`) — Dueño, Gerente.
-10. `Gestión de Sucursales` (`/gestion-sucursales`) — Dueño.
+9. `Empleados y Roles` (`/gestion-empleados`) — Dueño (F02).
+10. `Gestión de Sucursales` (`/gestion-sucursales`) — Dueño (total) y Gerente (solo su sucursal: rebaja máxima y horario, F04).
 11. `Registro de Personal` (`/registro-personal`) — Dueño.
+
+> **Fuente única del menú:** el menú lateral se construye con `modulosVisibles(rol)` a partir de `MODULOS_SISTEMA` (`src/dominio/reglas/permisos.ts`). Cada ruta privada se protege con `RutaPorRol` usando **el mismo permiso** que su entrada de menú (p. ej. `/gestion-sucursales` → `sucursales.editar_propia`; `/gestion-empleados` → `empleados.gestionar`), así nunca se muestra un enlace que lleve a "acceso denegado".
 
 ### Redirecciones según permisos
 - La ruta raíz `/` redirige automáticamente a `/catalogo` (`PaginaCatalogoPublico.tsx`) para ofrecer acceso inmediato a los clientes externos.
@@ -63,8 +65,8 @@ Menú lateral interno filtrado dinámicamente según rol:
 | Privada | `/traspasos-sucursales` | `PaginaTraspasosSucursales.tsx` | Traspasos entre Sucursales | Dueño, Gerente, Almacenista |
 | Privada | `/directorio-clientes` | `PaginaDirectorioClientes.tsx` | Directorio de Clientes | Dueño, Gerente, Vendedor |
 | Privada | `/caja-informes` | `PaginaCajaInformes.tsx` | Corte de Caja e Informes | Dueño, Gerente |
-| Privada | `/gestion-empleados` | `PaginaGestionEmpleados.tsx` | Empleados y Roles | Dueño, Gerente |
-| Privada | `/gestion-sucursales` | `PaginaGestionSucursales.tsx` | Gestión de Sucursales | Dueño |
+| Privada | `/gestion-empleados` | `PaginaGestionEmpleados.tsx` | Empleados y Roles | Dueño |
+| Privada | `/gestion-sucursales` | `PaginaGestionSucursales.tsx` | Gestión de Sucursales | Dueño, Gerente (solo su sucursal) |
 | Privada | `/registro-personal` | `PaginaRegistroPersonal.tsx` | Registro de Personal | Dueño |
 
 ## Proceso de trabajo
