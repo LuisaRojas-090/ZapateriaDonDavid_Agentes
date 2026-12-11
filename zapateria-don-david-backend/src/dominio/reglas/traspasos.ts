@@ -26,7 +26,7 @@ export function asegurarTransicionTraspaso(traspaso: Pick<Traspaso, 'estado'>, n
  * ORIGEN, porque es su stock el que sale (regla del Orquestador). Lanza 403.
  */
 export function asegurarPuedeResolverTraspaso(
-  actor: ActorAutenticado,
+  actor: Pick<ActorAutenticado, 'rol' | 'sucursal_id'>,
   traspaso: Pick<Traspaso, 'sucursal_origen_id'>,
 ): void {
   if (!tienePermiso(actor.rol, 'traspasos.resolver')) {

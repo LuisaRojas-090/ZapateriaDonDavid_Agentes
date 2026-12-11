@@ -27,6 +27,8 @@ export interface RepositorioLogistica {
 
   // Movimientos
   insertarMovimiento(contexto: ContextoTransaccional, movimiento: MovimientoAlmacen): Promise<MovimientoAlmacen>;
+  /** Para responder el movimiento original cuando la cola offline lo reenvía. */
+  buscarMovimientoPorId(movimientoId: string): Promise<MovimientoAlmacen | null>;
   listarMovimientos(filtros: FiltrosMovimientos, paginacion: Paginacion): Promise<ResultadoPaginado<MovimientoAlmacen>>;
 
   // Traspasos
