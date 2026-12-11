@@ -56,6 +56,8 @@ export interface ValorContextoAutenticacion {
   cerrarSesion: (motivo?: MotivoCierreSesion) => Promise<void>;
   /** Solo el Dueño puede cambiar de sucursal; `null` = todas las sucursales. */
   cambiarSucursalActiva: (sucursalId: Id | null) => void;
+  /** Vuelve a leer las sucursales de la sesión (llamar tras crear, editar o activar/desactivar una sucursal). */
+  recargarSucursales: () => Promise<void>;
   tienePermiso: (permiso: Permiso) => boolean;
   /** ¿Puede operar con datos de esta sucursal? */
   puedeOperarSucursal: (sucursalId: Id) => boolean;
@@ -134,25 +136,39 @@ export function ProveedorAutenticacion({
   }, []);
 
   // Cargar las sucursales visibles para el usuario autenticado.
-  const empleadoId = sesion?.empleado.id;
-  useEffect(() => {
-    if (!sesion) {
+  // `turnoSucursales` descarta respuestas tardías (cambio de usuario o recargas seguidas).
+  const empleadoSesion = sesion?.empleado ?? null;
+  const empleadoRef = useRef<Empleado | null>(empleadoSesion);
+  empleadoRef.current = empleadoSesion;
+  const turnoSucursales = useRef(0);
+
+  const recargarSucursales = useCallback(async () => {
+    const turno = ++turnoSucursales.current;
+    const actor = empleadoRef.current;
+    if (!actor) {
       setSucursales([]);
       return;
     }
-    let vigente = true;
-    casosUso.sucursales.listar
-      .ejecutar(sesion.empleado)
-      .then((lista) => vigente && setSucursales(lista))
-      .catch(() => vigente && setSucursales([]));
+    try {
+      const lista = await casosUso.sucursales.listar.ejecutar(actor);
+      if (turno === turnoSucursales.current) setSucursales(lista);
+    } catch {
+      if (turno === turnoSucursales.current) setSucursales([]);
+    }
+  }, []);
+
+  const empleadoId = empleadoSesion?.id;
+  useEffect(() => {
+    void recargarSucursales();
     return () => {
-      vigente = false;
+      turnoSucursales.current++;
     };
     // Solo al cambiar de usuario, no al cambiar de sucursal activa.
-  }, [empleadoId]);
+  }, [empleadoId, recargarSucursales]);
 
   /** Borra todo lo sensible de memoria antes de navegar. */
   const limpiarEstado = useCallback(() => {
+    turnoSucursales.current++;
     setSesion(null);
     setSucursales([]);
     setEstado('anonimo');
@@ -214,11 +230,12 @@ export function ProveedorAutenticacion({
       iniciarSesion,
       cerrarSesion,
       cambiarSucursalActiva,
+      recargarSucursales,
       tienePermiso: (permiso) => (sesion ? sesion.empleado.activo && tienePermiso(sesion.rol, permiso) : false),
       puedeOperarSucursal: (sucursalId) =>
         sesion ? tieneAccesoGlobal(sesion.rol) || sesion.empleado.sucursal_id === sucursalId : false,
     };
-  }, [estado, sesion, sucursales, iniciarSesion, cerrarSesion, cambiarSucursalActiva]);
+  }, [estado, sesion, sucursales, iniciarSesion, cerrarSesion, cambiarSucursalActiva, recargarSucursales]);
 
   return (
     <ContextoAutenticacion.Provider value={valor}>

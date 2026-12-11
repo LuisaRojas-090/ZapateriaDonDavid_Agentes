@@ -76,7 +76,8 @@ const ACCESOS_DIRECTOS: Record<RolUsuario, AccesoDirecto[]> = {
   ALMACENISTA: [
     { etiqueta: '+ Registrar Movimiento', ruta: '/movimientos-almacen', icono: 'swap_vert' },
     { etiqueta: '+ Solicitar Traspaso', ruta: '/traspasos-sucursales', icono: 'local_shipping' },
-    { etiqueta: 'Actualizar Catálogo', ruta: '/catalogo', icono: 'menu_book' },
+    // El catálogo se mantiene desde el inventario privado (visibilidad, ofertas e imágenes); `/catalogo` es la vista pública.
+    { etiqueta: 'Actualizar Catálogo', ruta: '/inventario-precios', icono: 'inventory' },
   ],
 };
 

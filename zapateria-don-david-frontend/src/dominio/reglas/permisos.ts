@@ -95,7 +95,7 @@ export const MATRIZ_PERMISOS: Record<RolUsuario, readonly Permiso[]> = {
 
 /** Módulos de navegación interna y el permiso que los habilita (los consume el agente 10-navegacion). */
 export const MODULOS_SISTEMA = [
-  { clave: 'panel', etiqueta: 'Panel principal', ruta: '/panel', permiso: 'panel.ver' },
+  { clave: 'panel', etiqueta: 'Panel principal', ruta: '/panel-principal', permiso: 'panel.ver' },
   { clave: 'punto-venta', etiqueta: 'Punto de venta', ruta: '/punto-venta', permiso: 'ventas.registrar' },
   { clave: 'apartados', etiqueta: 'Apartados', ruta: '/gestion-apartados', permiso: 'apartados.ver' },
   { clave: 'clientes', etiqueta: 'Clientes', ruta: '/directorio-clientes', permiso: 'clientes.ver' },
@@ -104,7 +104,9 @@ export const MODULOS_SISTEMA = [
   { clave: 'traspasos', etiqueta: 'Traspasos', ruta: '/traspasos-sucursales', permiso: 'traspasos.ver' },
   { clave: 'caja', etiqueta: 'Caja e informes', ruta: '/caja-informes', permiso: 'caja.corte' },
   { clave: 'empleados', etiqueta: 'Empleados', ruta: '/gestion-empleados', permiso: 'empleados.gestionar' },
-  { clave: 'sucursales', etiqueta: 'Sucursales', ruta: '/gestion-sucursales', permiso: 'sucursales.ver' },
+  // Dueño (gestión total) y Gerente (su sucursal: rebaja máxima y horario · F04). Vendedor y Almacenista
+  // conservan `sucursales.ver` solo para listas internas (sesión, destinos de traspaso), no para esta pantalla.
+  { clave: 'sucursales', etiqueta: 'Sucursales', ruta: '/gestion-sucursales', permiso: 'sucursales.editar_propia' },
 ] as const satisfies readonly { clave: string; etiqueta: string; ruta: string; permiso: Permiso }[];
 
 export type ModuloSistema = (typeof MODULOS_SISTEMA)[number];

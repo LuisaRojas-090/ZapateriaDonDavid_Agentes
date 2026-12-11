@@ -8,6 +8,7 @@ import {
   exigirPermiso,
   normalizarRolUsuario,
   soloDigitos,
+  sucursalDeConsulta,
   tieneAccesoGlobal,
   tienePermiso,
   entero,
@@ -225,6 +226,8 @@ export interface HistorialCliente {
   apartados: Apartado[];
   abonos: AbonoApartado[];
   saldo_pendiente: number;
+  /** Sucursal a la que se limitó el historial; `null` = todas (solo Dueño). */
+  alcance_sucursal_id: Id | null;
 }
 
 async function errorTelefonoDuplicado(repos: DepsClientes, telefono: string, excluirId?: Id): Promise<Record<string, string>> {
@@ -241,18 +244,25 @@ export class ListarClientes {
   }
 }
 
-/** Cliente con sus apartados, abonos y saldo pendiente total. */
+/**
+ * Cliente con sus apartados, abonos y saldo pendiente.
+ * El Dueño ve todas las sucursales; Gerente y Vendedor solo la suya, porque el personal
+ * de mostrador no puede ver datos financieros de otras sucursales (sección 1.3.2 del PDF).
+ */
 export class ObtenerHistorialCliente {
   constructor(private readonly repos: DepsClientes) {}
 
   async ejecutar(actor: Empleado, id: Id): Promise<HistorialCliente> {
     exigirPermiso(actor, 'clientes.ver');
     const cliente = await obtenerOFallar(this.repos.clientes.obtenerPorId(id), 'el cliente');
-    const apartados = await this.repos.apartados.listar({ cliente_id: id });
+    const alcance_sucursal_id = sucursalDeConsulta(actor);
+    const apartados = await this.repos.apartados.listar(
+      alcance_sucursal_id ? { cliente_id: id, sucursal_id: alcance_sucursal_id } : { cliente_id: id },
+    );
     const abonos = (await Promise.all(apartados.map((a) => this.repos.apartados.listarAbonos({ apartado_id: a.id })))).flat();
     const saldo_pendiente =
       apartados.filter((a) => a.estado === 'VIGENTE').reduce((s, a) => s + Math.round(a.saldo_restante * 100), 0) / 100;
-    return { cliente, apartados, abonos, saldo_pendiente };
+    return { cliente, apartados, abonos, saldo_pendiente, alcance_sucursal_id };
   }
 }
 

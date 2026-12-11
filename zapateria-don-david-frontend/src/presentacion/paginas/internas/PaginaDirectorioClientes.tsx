@@ -4,6 +4,8 @@
  * Dueño, Gerente y Vendedor consultan y registran clientes (`clientes.gestionar`).
  * Solo Dueño y Gerente eliminan (`clientes.eliminar`), y nunca con apartados vigentes.
  * El detalle integra el historial de apartados, abonos y saldo pendiente para la atención en mostrador.
+ * Gerente y Vendedor solo ven apartados, abonos y saldos de su sucursal (sección 1.3.2 del PDF);
+ * el Dueño ve todas las sucursales.
  */
 import { useMemo, useState } from 'react';
 import type { HistorialCliente } from '@/aplicacion';
@@ -16,6 +18,7 @@ import {
   type Cliente,
   type Id,
   type ValoresCliente,
+  tieneAccesoGlobal,
 } from '@/dominio';
 import { casosUso } from '@/infraestructura/contenedor';
 import {
@@ -71,8 +74,9 @@ interface ResumenApartados {
 }
 
 export function PaginaDirectorioClientes() {
-  const { empleado: actor, tienePermiso, sucursales } = useSesionActiva();
+  const { empleado: actor, rol, tienePermiso, sucursales } = useSesionActiva();
   const toast = useToast();
+  const vistaGlobal = tieneAccesoGlobal(rol);
   const puedeGestionar = tienePermiso('clientes.gestionar');
   const puedeEliminar = tienePermiso('clientes.eliminar');
   const verApartados = tienePermiso('apartados.ver');
@@ -188,7 +192,11 @@ export function PaginaDirectorioClientes() {
         seccion="Clientes"
         titulo="Directorio de clientes"
         icono="contacts"
-        descripcion="Compradores registrados con sus apartados vigentes, abonos y saldos pendientes."
+        descripcion={
+          vistaGlobal
+            ? 'Compradores registrados con sus apartados vigentes, abonos y saldos pendientes de todas las sucursales.'
+            : 'Compradores registrados. Apartados, abonos y saldos de tu sucursal.'
+        }
         acciones={
           puedeGestionar && (
             <Boton iconoInicio="person_add" onClick={() => setFormulario({ cliente: null })}>
@@ -202,7 +210,7 @@ export function PaginaDirectorioClientes() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <TarjetaKpi etiqueta="Clientes registrados" valor={formatearNumero(lista.length)} icono="groups" />
           <TarjetaKpi etiqueta="Con apartado vigente" valor={formatearNumero(porCliente.size)} icono="bookmark" tono="acento" />
-          <TarjetaKpi etiqueta="Saldo por cobrar" valor={formatearMoneda(saldoTotal)} icono="payments" tono="advertencia" />
+          <TarjetaKpi etiqueta={vistaGlobal ? 'Saldo por cobrar' : 'Saldo por cobrar en tu sucursal'} valor={formatearMoneda(saldoTotal)} icono="payments" tono="advertencia" />
         </div>
       )}
 
@@ -388,7 +396,7 @@ function DetalleCliente({ clienteId, nombreSucursal }: { clienteId: Id; nombreSu
   }
 
   const { datos, articulos } = historial.datos;
-  const { cliente, apartados, abonos, saldo_pendiente } = datos;
+  const { cliente, apartados, abonos, saldo_pendiente, alcance_sucursal_id } = datos;
   const vigentes = apartados.filter((a) => a.estado === 'VIGENTE');
   const totalAbonado = abonos.reduce((s, a) => s + a.monto, 0);
   const folio = new Map(apartados.map((a) => [a.id, a.folio]));
@@ -430,6 +438,12 @@ function DetalleCliente({ clienteId, nombreSucursal }: { clienteId: Id; nombreSu
 
   return (
     <div className="space-y-6">
+      {alcance_sucursal_id && (
+        <Alerta tono="info" titulo={`Historial de ${nombreSucursal(alcance_sucursal_id)}`}>
+          Solo se muestran apartados y abonos de tu sucursal.
+        </Alerta>
+      )}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <TarjetaKpi etiqueta="Apartados vigentes" valor={formatearNumero(vigentes.length)} icono="bookmark" tono="acento" />
         <TarjetaKpi etiqueta="Saldo pendiente" valor={formatearMoneda(saldo_pendiente)} icono="payments" tono={saldo_pendiente > 0 ? 'advertencia' : 'exito'} />

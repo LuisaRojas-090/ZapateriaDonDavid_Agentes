@@ -47,7 +47,7 @@ export function App() {
               <Route
                 path="/gestion-sucursales"
                 element={
-                  <RutaPorRol roles={['DUENO', 'GERENTE']} permiso="sucursales.ver" mensaje="Solo el Dueño y los Gerentes consultan sucursales.">
+                  <RutaPorRol permiso="sucursales.editar_propia" mensaje="Solo el Dueño y los Gerentes administran sucursales.">
                     <PaginaGestionSucursales />
                   </RutaPorRol>
                 }
