@@ -2,7 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ProveedorToast } from './componentes/ui';
 import { ProveedorAutenticacion } from './contexto/ContextoAutenticacion';
 import { PaginaInicioProvisional } from './paginas/PaginaInicioProvisional';
-import { PaginaPanelProvisional } from './paginas/internas/PaginaPanelProvisional';
+import { PaginaPanelPrincipal } from './paginas/internas/PaginaPanelPrincipal';
 import { PaginaRegistroPersonal } from './paginas/internas/PaginaRegistroPersonal';
 import { PaginaIniciarSesion } from './paginas/publicas/PaginaIniciarSesion';
 import { PaginaRecuperarContrasena } from './paginas/publicas/PaginaRecuperarContrasena';
@@ -30,7 +30,7 @@ export function App() {
               }
             />
             <Route element={<RutaPrivada />}>
-              <Route path={RUTAS_AUTENTICACION.panelPrincipal} element={<PaginaPanelProvisional />} />
+              <Route path={RUTAS_AUTENTICACION.panelPrincipal} element={<PaginaPanelPrincipal />} />
               <Route
                 path={RUTAS_AUTENTICACION.registroPersonal}
                 element={
