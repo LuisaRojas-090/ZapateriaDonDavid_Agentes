@@ -12,7 +12,10 @@ import type {
 import type { Paginacion, ResultadoPaginado } from './comunes.js';
 
 export interface FiltrosCatalogoPublico {
+  /** Solo artículos con existencia > 0 en esa sucursal activa. */
   sucursal_id?: string;
+  /** Texto libre sobre marca, modelo o color (sin distinguir mayúsculas). */
+  busqueda?: string;
   marca?: string;
   talla?: number;
   color?: string;
@@ -23,6 +26,8 @@ export interface DisponibilidadSucursal {
   sucursal_id: string;
   nombre_sucursal: string;
   whatsapp: string | null;
+  /** Unidades exactas en la sucursal (los apartados VIGENTES ya están descontados del stock). */
+  existencias: number;
   disponible: boolean;
 }
 
@@ -33,6 +38,11 @@ export interface DisponibilidadSucursal {
 export interface CalzadoCatalogo {
   calzado: Calzado;
   disponibilidad: DisponibilidadSucursal[];
+}
+
+/** Detalle: el SKU pedido y todas las tallas visibles del mismo marca + modelo + color. */
+export interface DetalleCalzadoCatalogo extends CalzadoCatalogo {
+  tallas: CalzadoCatalogo[];
 }
 
 export type SucursalPublica = Pick<Sucursal, 'id' | 'nombre' | 'domicilio' | 'telefono' | 'whatsapp' | 'horario'>;
@@ -54,7 +64,8 @@ export interface ApartadoPublico {
 export interface RepositorioPublico {
   /** Solo calzado `activo` y `visible_catalogo`. */
   listarCatalogo(filtros: FiltrosCatalogoPublico, paginacion: Paginacion): Promise<ResultadoPaginado<CalzadoCatalogo>>;
-  buscarCalzadoCatalogo(calzadoId: string): Promise<CalzadoCatalogo | null>;
+  /** `null` si no existe, está inactivo u oculto del catálogo. */
+  buscarCalzadoCatalogo(calzadoId: string): Promise<DetalleCalzadoCatalogo | null>;
   listarSucursalesActivas(): Promise<SucursalPublica[]>;
   /** Coincidencia exacta de folio Y teléfono del cliente (protege la privacidad). */
   consultarApartado(folio: string, telefono: string): Promise<ApartadoPublico | null>;
