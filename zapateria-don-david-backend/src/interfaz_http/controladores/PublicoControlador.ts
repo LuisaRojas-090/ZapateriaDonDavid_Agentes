@@ -18,6 +18,7 @@ import {
   responder,
   responderListado,
   textoConsulta,
+  todasLasPaginas,
 } from './consulta.js';
 
 const CACHE_PUBLICA = 'public, max-age=60';
@@ -40,6 +41,18 @@ export class PublicoControlador {
     );
     res.setHeader('Cache-Control', CACHE_PUBLICA);
     responderListado(res, listado);
+  };
+
+  /** GET /api/publico/catalogo/opciones → `{ marcas, colores, tallas }` del catálogo visible. */
+  opciones: RequestHandler = async (_req, res) => {
+    const productos = await todasLasPaginas((paginacion) => this.consultas.listarCatalogo({}, paginacion));
+    const ordenar = (a: string, b: string) => a.localeCompare(b, 'es-MX');
+    res.setHeader('Cache-Control', CACHE_PUBLICA);
+    responder(res, 200, {
+      marcas: [...new Set(productos.map((p) => p.marca))].sort(ordenar),
+      colores: [...new Set(productos.map((p) => p.color))].sort(ordenar),
+      tallas: [...new Set(productos.map((p) => p.talla))].sort((a, b) => a - b),
+    });
   };
 
   /** GET /api/publico/catalogo/:id */

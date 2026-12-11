@@ -42,6 +42,8 @@ export function crearRutasLogistica(casos: CasosUsoLogistica, autenticar: Reques
   traspasos.use(autenticar);
   traspasos.get('/', DGA, alcanceSoloConsulta, t.listar);
   traspasos.post('/', DGA, alcanceSoloConsulta, t.solicitar);
+  traspasos.get('/:id', DGA, t.obtener);
+  traspasos.patch('/:id/resolucion', DG, t.resolver);
   traspasos.patch('/:id/autorizar', DG, t.autorizar);
   traspasos.patch('/:id/rechazar', DG, t.rechazar);
 

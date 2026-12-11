@@ -13,13 +13,20 @@
  */
 import { Router, type RequestHandler } from 'express';
 import type { CasosUsoReportes } from '../../aplicacion/casos-uso/reportes/index.js';
-import { CajaControlador, InformesControlador } from '../controladores/ReportesControladores.js';
+import {
+  CajaControlador,
+  CortesCajaControlador,
+  InformeTabularControlador,
+  InformesControlador,
+} from '../controladores/ReportesControladores.js';
 import { autorizarRoles } from '../middlewares/autorizarRoles.js';
 import { validarAlcanceSucursal } from '../middlewares/validarAlcanceSucursal.js';
 
 export interface RutasReportes {
   caja: Router;
   informes: Router;
+  /** `/api/cortes-caja` */
+  cortesCaja: Router;
 }
 
 export function crearRutasReportes(casos: CasosUsoReportes, autenticar: RequestHandler): RutasReportes {
@@ -34,10 +41,19 @@ export function crearRutasReportes(casos: CasosUsoReportes, autenticar: RequestH
   const i = new InformesControlador(casos.informes);
   const informes = Router();
   informes.use(autenticar, DG, validarAlcanceSucursal);
+  informes.get('/', new InformeTabularControlador(casos.informes).generar);
   informes.get('/ventas-periodo', i.ventasPeriodo);
   informes.get('/ventas-vendedor', i.ventasVendedor);
   informes.get('/ventas-producto', i.ventasProducto);
   informes.get('/rotacion-inventario', i.rotacionInventario);
 
-  return { caja, informes };
+  // `/api/cortes-caja`: cortes con la forma de la entidad `CorteCaja` del frontend.
+  const k = new CortesCajaControlador(casos.caja);
+  const cortesCaja = Router();
+  cortesCaja.use(autenticar, DG);
+  cortesCaja.get('/', validarAlcanceSucursal, k.listar);
+  cortesCaja.post('/', validarAlcanceSucursal, k.cerrar);
+  cortesCaja.get('/:sucursal_id/:fecha', validarAlcanceSucursal, k.obtener);
+
+  return { caja, informes, cortesCaja };
 }

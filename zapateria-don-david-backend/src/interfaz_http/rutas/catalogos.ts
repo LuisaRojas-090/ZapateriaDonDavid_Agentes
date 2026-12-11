@@ -17,8 +17,11 @@
 import { Router, type RequestHandler } from 'express';
 import type { CasosUsoCatalogos } from '../../aplicacion/casos-uso/catalogos/index.js';
 import {
+  CalzadoControlador,
+  CatalogosParcialesControlador,
   ClientesControlador,
   EmpleadosControlador,
+  ExistenciasControlador,
   InventarioControlador,
   SucursalesControlador,
 } from '../controladores/CatalogosControladores.js';
@@ -30,6 +33,12 @@ export interface RutasCatalogos {
   empleados: Router;
   clientes: Router;
   inventario: Router;
+  /** `/api/calzado`: catálogo maestro con la forma que consume el frontend. */
+  calzado: Router;
+  /** `/api/existencias`: stock por sucursal con unidades apartadas. */
+  existencias: Router;
+  /** `/api/historial-precios`: bitácora de precios de un calzado. */
+  historialPrecios: Router;
 }
 
 export function crearRutasCatalogos(casos: CasosUsoCatalogos, autenticar: RequestHandler): RutasCatalogos {
@@ -39,6 +48,7 @@ export function crearRutasCatalogos(casos: CasosUsoCatalogos, autenticar: Reques
   const DGA = autorizarRoles('DUENO', 'GERENTE', 'ALMACENISTA');
   const TODOS = autorizarRoles('DUENO', 'GERENTE', 'VENDEDOR', 'ALMACENISTA');
   const alcanceEnId = validarAlcanceSucursalEn({ parametros: ['id'] });
+  const parciales = new CatalogosParcialesControlador(casos);
 
   // ── Sucursales ──
   const s = new SucursalesControlador(casos.sucursales);
@@ -48,6 +58,7 @@ export function crearRutasCatalogos(casos: CasosUsoCatalogos, autenticar: Reques
   sucursales.post('/', D, s.crear);
   sucursales.get('/:id', DG, alcanceEnId, s.obtener);
   sucursales.put('/:id', D, s.actualizar);
+  sucursales.patch('/:id', D, parciales.actualizarSucursal);
   sucursales.get('/:id/reglas-comerciales', DGV, alcanceEnId, s.obtenerReglas);
   sucursales.put('/:id/reglas-comerciales', DG, alcanceEnId, s.actualizarReglas);
 
@@ -56,8 +67,10 @@ export function crearRutasCatalogos(casos: CasosUsoCatalogos, autenticar: Reques
   const empleados = Router();
   empleados.use(autenticar, DG);
   empleados.get('/', e.listar);
+  empleados.get('/existe-correo', parciales.existeCorreo);
   empleados.get('/:id', e.obtener);
   empleados.put('/:id', validarAlcanceSucursal, e.actualizar);
+  empleados.patch('/:id', validarAlcanceSucursal, parciales.actualizarEmpleado);
   empleados.patch('/:id/estado', e.cambiarEstado);
 
   // ── Clientes ──
@@ -66,8 +79,10 @@ export function crearRutasCatalogos(casos: CasosUsoCatalogos, autenticar: Reques
   clientes.use(autenticar, DGV);
   clientes.get('/', c.listar);
   clientes.post('/', c.crear);
+  clientes.get('/telefono/:telefono', parciales.porTelefono);
   clientes.get('/:id', c.obtener);
   clientes.put('/:id', c.actualizar);
+  clientes.patch('/:id', parciales.actualizarCliente);
 
   // ── Inventario y precios ──
   const i = new InventarioControlador(casos.inventario);
@@ -82,5 +97,27 @@ export function crearRutasCatalogos(casos: CasosUsoCatalogos, autenticar: Reques
   inventario.patch('/:id/precios', DG, validarAlcanceSucursal, i.actualizarPrecios);
   inventario.get('/:id/historial-precios', DG, i.historialPrecios);
 
-  return { sucursales, empleados, clientes, inventario };
+  // ── Calzado (forma del frontend; mismos casos de uso, permisos y sanitización que /inventario) ──
+  const z = new CalzadoControlador(casos.inventario);
+  const calzado = Router();
+  calzado.use(autenticar);
+  calzado.get('/', TODOS, validarAlcanceSucursal, z.listar);
+  calzado.post('/', DGA, z.crear);
+  calzado.get('/clave', TODOS, validarAlcanceSucursal, z.porClave);
+  calzado.get('/:id', TODOS, validarAlcanceSucursal, z.obtener);
+  calzado.patch('/:id', DGA, z.actualizar);
+  calzado.post('/:id/precios', DG, validarAlcanceSucursal, z.registrarPrecio);
+
+  // ── Existencias: el stock de todas las tiendas ya es visible en el desglose de /inventario. ──
+  const x = new ExistenciasControlador(casos.inventario);
+  const existencias = Router();
+  existencias.use(autenticar, TODOS);
+  existencias.get('/', x.listar);
+  existencias.get('/:sucursal_id/:calzado_id', x.obtener);
+
+  // ── Bitácora de precios (?calzado_id= obligatorio) ──
+  const historialPrecios = Router();
+  historialPrecios.get('/', autenticar, DG, z.historial);
+
+  return { sucursales, empleados, clientes, inventario, calzado, existencias, historialPrecios };
 }

@@ -6,6 +6,7 @@ import type { Request, Response } from 'express';
 import {
   ErrorValidacion,
   FORMATOS,
+  PAGINACION,
   normalizarPaginacion,
   type RespuestaExito,
 } from '../../dominio/index.js';
@@ -89,6 +90,24 @@ export function fechaConsulta(req: Request, clave: string): Date | undefined {
     throw new ErrorValidacion('Revisa los filtros.', { [clave]: ['Debe ser una fecha válida (AAAA-MM-DD).'] });
   }
   return fecha;
+}
+
+/**
+ * Recorre todas las páginas de un listado. Lo usan los endpoints que consume el frontend
+ * (`docs/CONTRATOS.md` §8), que esperan la lista completa en `datos` en lugar de una página.
+ */
+export async function todasLasPaginas<T>(
+  obtener: (paginacion: Paginacion) => Promise<ListadoPaginado<T>>,
+  maximo = 10_000,
+): Promise<T[]> {
+  const elementos: T[] = [];
+  for (let pagina = 1; ; pagina += 1) {
+    const listado = await obtener({ pagina, por_pagina: PAGINACION.porPaginaMaximo });
+    elementos.push(...listado.elementos);
+    if (listado.elementos.length === 0 || elementos.length >= listado.total || elementos.length >= maximo) {
+      return elementos;
+    }
+  }
 }
 
 export function paginacionDe(req: Request): Paginacion {

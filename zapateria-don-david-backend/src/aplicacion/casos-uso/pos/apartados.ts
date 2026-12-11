@@ -21,7 +21,9 @@ import {
   aplicarAbono,
   calcularAnticipoMinimo,
   calcularSaldoRestante,
+  centavosAPesos,
   describirCalzado,
+  tieneAlcanceGlobal,
   pesosACentavos,
   validarAbono,
   validarAnticipoInicial,
@@ -32,7 +34,7 @@ import {
   type EstadoApartado,
   type MetodoPago,
 } from '../../../dominio/index.js';
-import type { FiltrosApartados, Paginacion } from '../../puertos/index.js';
+import type { AbonoConContexto, FiltrosAbonos, FiltrosApartados, Paginacion } from '../../puertos/index.js';
 import {
   configuracionDe,
   existeOFalla,
@@ -60,6 +62,20 @@ export interface ConsultaApartados {
 function finDelDiaNegocio(fecha: string): Date {
   return new Date(`${fecha.slice(0, 10)}T23:59:59.999-06:00`);
 }
+
+/** Filtro de fecha: `AAAA-MM-DD` → inicio o fin de ese día del negocio; instante ISO tal cual. */
+function limiteDelDia(valor: string | undefined, extremo: 'inicio' | 'fin', campo: string): Date | undefined {
+  if (valor === undefined) return undefined;
+  const fecha = /^\d{4}-\d{2}-\d{2}$/.test(valor)
+    ? new Date(`${valor}T${extremo === 'inicio' ? '00:00:00.000' : '23:59:59.999'}-06:00`)
+    : new Date(valor);
+  if (Number.isNaN(fecha.getTime())) {
+    throw new ErrorValidacion('Revisa los filtros.', { [campo]: ['Debe ser una fecha válida (AAAA-MM-DD).'] });
+  }
+  return fecha;
+}
+
+export type AbonoConContextoDto = Omit<AbonoConContexto, 'monto'> & { monto: number };
 
 export class GestionApartados {
   constructor(private readonly deps: DependenciasPos) {}
@@ -244,6 +260,31 @@ export class GestionApartados {
     }
     const resultado = await this.deps.pos.listarApartados(filtros, paginacion);
     return paginado(resultado, paginacion, apartadoADto);
+  }
+
+  /**
+   * Abonos (anticipos incluidos) para la caja y el detalle de apartados. El Dueño puede
+   * pedir cualquier sucursal; los demás roles quedan en la suya (`sucursalActiva`).
+   * `desde`/`hasta` como `AAAA-MM-DD` se interpretan como días completos del negocio.
+   */
+  async listarAbonos(
+    { actor, sucursalActiva }: ContextoOperacion,
+    consulta: { apartado_id?: string; sucursal_id?: string; desde?: string; hasta?: string },
+  ): Promise<AbonoConContextoDto[]> {
+    asegurarPermiso(actor, 'apartados.gestionar');
+    const filtros: FiltrosAbonos = {
+      alcance: tieneAlcanceGlobal(actor.rol) ? (consulta.sucursal_id ?? sucursalActiva) : sucursalActiva,
+    };
+    if (consulta.apartado_id) filtros.apartado_id = consulta.apartado_id;
+    const desde = limiteDelDia(consulta.desde, 'inicio', 'desde');
+    const hasta = limiteDelDia(consulta.hasta, 'fin', 'hasta');
+    if (desde) filtros.desde = desde;
+    if (hasta) filtros.hasta = hasta;
+    if (desde && hasta && desde > hasta) {
+      throw new ErrorValidacion('Revisa los filtros.', { desde: ['La fecha inicial debe ser anterior a la final.'] });
+    }
+    const abonos = await this.deps.pos.listarAbonos(filtros);
+    return abonos.map((abono) => ({ ...abono, monto: centavosAPesos(abono.monto) }));
   }
 
   async obtener({ actor }: ContextoOperacion, apartadoId: string): Promise<ApartadoDto> {

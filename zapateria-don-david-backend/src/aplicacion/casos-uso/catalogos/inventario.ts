@@ -35,6 +35,8 @@ import type {
   CalzadoConExistencias,
   CambiosDescriptivosCalzado,
   CambiosPreciosCalzado,
+  ExistenciaConApartados,
+  FiltrosExistencias,
   FiltrosInventario,
   HistorialPrecioDetallado,
   Paginacion,
@@ -132,6 +134,50 @@ export class GestionInventario {
     );
     if (!calzado.activo && !tienePermisoBaja(actor.rol)) throw new ErrorPermisos('Este calzado está dado de baja.');
     return calzadoParaRol(calzado, actor.rol);
+  }
+
+  /**
+   * Existencias por sucursal (`GET /api/existencias`). El stock por tienda ya es visible para
+   * todos los roles en el desglose de `GET /api/inventario`, así que aquí no se limita a la
+   * sucursal propia: se filtra por la `sucursal_id` pedida o se devuelven todas.
+   */
+  async listarExistencias(
+    { actor }: ContextoOperacion,
+    consulta: { sucursal_id?: string; calzado_id?: string },
+  ): Promise<ExistenciaConApartados[]> {
+    asegurarPermiso(actor, 'inventario.leer');
+    const filtros: FiltrosExistencias = { alcance: consulta.sucursal_id ?? null };
+    if (consulta.calzado_id) filtros.calzado_id = consulta.calzado_id;
+    if (!tienePermisoBaja(actor.rol)) filtros.solo_calzado_activo = true;
+    return this.deps.catalogos.listarExistencias(filtros);
+  }
+
+  async obtenerExistencia(contexto: ContextoOperacion, sucursalId: string, calzadoId: string): Promise<ExistenciaConApartados> {
+    const [existencia] = await this.listarExistencias(contexto, { sucursal_id: sucursalId, calzado_id: calzadoId });
+    return existeOFalla(existencia ?? null, 'No hay existencia registrada de ese calzado en la sucursal.');
+  }
+
+  /** Búsqueda exacta (sin distinguir mayúsculas) por la clave marca + modelo + color + talla. */
+  async buscarPorClave(
+    contexto: ContextoOperacion,
+    clave: { marca: string; modelo: string; color: string; talla: number },
+  ): Promise<CalzadoDto<CalzadoConExistencias>> {
+    const { actor, sucursalActiva } = contexto;
+    asegurarPermiso(actor, 'inventario.leer');
+    const filtros: FiltrosInventario = {
+      alcance: sucursalActiva,
+      marca: clave.marca,
+      modelo: clave.modelo,
+      color: clave.color,
+      talla: clave.talla,
+    };
+    if (!tienePermisoBaja(actor.rol)) filtros.activo = true;
+    const { elementos } = await this.deps.catalogos.listarInventario(filtros, { pagina: 1, por_pagina: 100 });
+    const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    const calzado = elementos.find(
+      (c) => igual(c.marca, clave.marca) && igual(c.modelo, clave.modelo) && igual(c.color, clave.color) && c.talla === clave.talla,
+    );
+    return calzadoParaRol(existeOFalla(calzado ?? null, 'No existe un calzado con esa marca, modelo, color y talla.'), actor.rol);
   }
 
   /**

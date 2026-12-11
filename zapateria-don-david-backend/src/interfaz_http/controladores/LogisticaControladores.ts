@@ -4,6 +4,7 @@
  */
 import type { RequestHandler } from 'express';
 import type { CasosUsoLogistica } from '../../aplicacion/casos-uso/logistica/index.js';
+import { ErrorValidacion } from '../../dominio/index.js';
 import {
   contextoDe,
   fechaConsulta,
@@ -58,6 +59,28 @@ export class TraspasosControlador {
   /** PATCH /api/traspasos/:id/autorizar → 200 AUTORIZADO (stock origen → destino). */
   autorizar: RequestHandler = async (req, res) => {
     responder(res, 200, await this.casos.autorizar(contextoDe(req), idDe(req)));
+  };
+
+  /** GET /api/traspasos/:id */
+  obtener: RequestHandler = async (req, res) => {
+    responder(res, 200, await this.casos.obtener(contextoDe(req), idDe(req)));
+  };
+
+  /**
+   * PATCH /api/traspasos/:id/resolucion { decision: 'AUTORIZADO' | 'RECHAZADO', motivo_rechazo }
+   * → mismo efecto que /autorizar o /rechazar.
+   */
+  resolver: RequestHandler = async (req, res) => {
+    const cuerpo = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as Record<string, unknown>;
+    const decision = typeof cuerpo['decision'] === 'string' ? cuerpo['decision'].trim().toUpperCase() : '';
+    const contexto = contextoDe(req);
+    if (decision === 'AUTORIZADO') {
+      responder(res, 200, await this.casos.autorizar(contexto, idDe(req)));
+    } else if (decision === 'RECHAZADO') {
+      responder(res, 200, await this.casos.rechazar(contexto, idDe(req), { motivo_rechazo: cuerpo['motivo_rechazo'] }));
+    } else {
+      throw new ErrorValidacion('Revisa los campos marcados.', { decision: ['Debe ser AUTORIZADO o RECHAZADO.'] });
+    }
   };
 
   /** PATCH /api/traspasos/:id/rechazar → 200 RECHAZADO (`motivo_rechazo` obligatorio). */

@@ -27,6 +27,19 @@ export interface FiltrosApartados {
   estado?: EstadoApartado;
 }
 
+export interface FiltrosAbonos {
+  alcance: AlcanceSucursal;
+  apartado_id?: string;
+  desde?: Date;
+  hasta?: Date;
+}
+
+/** Abono con la sucursal de su apartado y si fue el anticipo con el que se abrió. */
+export interface AbonoConContexto extends AbonoApartado {
+  sucursal_id: string;
+  es_anticipo: boolean;
+}
+
 export interface RepositorioPosApartados {
   // Datos de referencia para validar dentro de la transacción
   buscarSucursal(sucursalId: string): Promise<Sucursal | null>;
@@ -62,6 +75,8 @@ export interface RepositorioPosApartados {
   buscarApartadoPorId(apartadoId: string): Promise<Apartado | null>;
   buscarApartadoParaActualizar(contexto: ContextoTransaccional, apartadoId: string): Promise<Apartado | null>;
   listarApartados(filtros: FiltrosApartados, paginacion: Paginacion): Promise<ResultadoPaginado<Apartado>>;
+  /** Abonos (anticipos incluidos) del alcance, del más reciente al más antiguo. */
+  listarAbonos(filtros: FiltrosAbonos): Promise<AbonoConContexto[]>;
   /** Inserta el abono y actualiza total_abonado, saldo_restante y estado del apartado. */
   registrarAbono(
     contexto: ContextoTransaccional,

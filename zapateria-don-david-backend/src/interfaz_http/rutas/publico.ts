@@ -27,8 +27,11 @@ export function crearRutasPublico(casos: CasosUsoPublico): Router {
   const router = Router();
   router.use(limiteGeneral);
   router.get('/catalogo', c.catalogo);
+  router.get('/catalogo/opciones', c.opciones);
   router.get('/catalogo/:id', c.producto);
   router.get('/apartados/consulta', limiteConsultaApartado, c.consultarApartado);
+  // Ruta que usa el frontend (?folio=&telefono=), con el mismo limitador estricto.
+  router.get('/apartados', limiteConsultaApartado, c.consultarApartado);
   router.get('/sucursales', c.sucursales);
   return router;
 }

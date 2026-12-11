@@ -86,6 +86,22 @@ export interface CalzadoConExistencias extends Calzado {
   existencias: (Pick<ExistenciaSucursal, 'sucursal_id' | 'cantidad'> & { sucursal_nombre: string })[];
 }
 
+/** Filtros de `GET /api/existencias` (`alcance` null = todas las sucursales). */
+export interface FiltrosExistencias {
+  alcance: AlcanceSucursal;
+  calzado_id?: string;
+  /** Quien no administra el catálogo solo ve existencias de calzado activo. */
+  solo_calzado_activo?: boolean;
+}
+
+/**
+ * Existencia de un SKU en una sucursal. `cantidad` ya es lo disponible (abrir un apartado
+ * descuenta la unidad); `cantidad_apartada` son las unidades reservadas por apartados VIGENTES.
+ */
+export interface ExistenciaConApartados extends Pick<ExistenciaSucursal, 'id' | 'sucursal_id' | 'calzado_id' | 'cantidad'> {
+  cantidad_apartada: number;
+}
+
 /** Registro de la bitácora con los nombres legibles de quién y desde dónde. */
 export interface HistorialPrecioDetallado extends HistorialPrecio {
   usuario_nombre: string;
@@ -136,6 +152,8 @@ export interface RepositorioCatalogos {
   // Inventario
   listarInventario(filtros: FiltrosInventario, paginacion: Paginacion): Promise<ResultadoPaginado<CalzadoConExistencias>>;
   buscarCalzadoPorId(calzadoId: string, alcance?: AlcanceSucursal): Promise<CalzadoConExistencias | null>;
+  /** Existencias por sucursal con las unidades reservadas por apartados VIGENTES. */
+  listarExistencias(filtros: FiltrosExistencias): Promise<ExistenciaConApartados[]>;
   /** `SELECT … FOR UPDATE`: fija los precios vigentes mientras dura la transacción. */
   bloquearCalzado(contexto: ContextoTransaccional, calzadoId: string): Promise<Calzado | null>;
   /** Índice único (marca, modelo, color, talla). */

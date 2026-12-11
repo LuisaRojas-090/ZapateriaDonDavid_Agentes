@@ -153,6 +153,20 @@ export class GestionTraspasos {
     });
   }
 
+  /** Detalle de un traspaso. Fuera del Dueño, solo si participa la sucursal propia. */
+  async obtener({ actor }: ContextoOperacion, traspasoId: string): Promise<Traspaso> {
+    asegurarPermiso(actor, 'traspasos.solicitar');
+    const traspaso = existeOFalla(await this.deps.logistica.buscarTraspasoPorId(traspasoId), 'El traspaso no existe.');
+    if (
+      !tieneAlcanceGlobal(actor.rol) &&
+      traspaso.sucursal_origen_id !== actor.sucursal_id &&
+      traspaso.sucursal_destino_id !== actor.sucursal_id
+    ) {
+      throw new ErrorPermisos('Solo puedes consultar traspasos en los que participa tu sucursal.');
+    }
+    return traspaso;
+  }
+
   async listar(
     contexto: ContextoOperacion,
     consulta: ConsultaTraspasos,
