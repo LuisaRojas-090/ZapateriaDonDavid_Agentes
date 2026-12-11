@@ -9,7 +9,7 @@
  * - Todas las páginas se cargan con `React.lazy` (un fragmento por pantalla).
  * - `/` → `/catalogo`; rutas inexistentes → `PaginaNoEncontrada` dentro del layout que corresponda a la sesión.
  */
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   ETIQUETAS_ROL,
@@ -20,7 +20,7 @@ import {
   type Permiso,
   type RolUsuario,
 } from '@/dominio';
-import { casosUso } from '@/infraestructura/contenedor';
+import { casosUso, servicioSincronizacion } from '@/infraestructura/contenedor';
 import {
   BarraNavegacionInferior,
   Boton,
@@ -442,61 +442,55 @@ function useTraspasosPendientes(): number {
   return total;
 }
 
-/** Estado de red y cola offline para el indicador de la barra superior. */
+/**
+ * Estado de red y cola offline para el `IndicadorConexion`: lo publica el `OfflineSyncService`
+ * del contenedor, que además sincroniza solo al volver la red. Aquí se notifican los resultados.
+ */
 function useEstadoConexion() {
   const toast = useToast();
-  const [enLinea, setEnLinea] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
-  const [pendientes, setPendientes] = useState(0);
-  const [sincronizando, setSincronizando] = useState(false);
+  const estado = useSyncExternalStore(servicioSincronizacion.suscribir, servicioSincronizacion.obtenerEstado, servicioSincronizacion.obtenerEstado);
 
-  const actualizar = useCallback(async () => {
-    try {
-      const estado = await casosUso.sincronizacion.obtenerEstado.ejecutar();
-      setEnLinea(estado.en_linea && navigator.onLine);
-      setPendientes(estado.pendientes);
-    } catch {
-      setEnLinea(navigator.onLine);
-    }
-  }, []);
+  // Vigilancia activa mientras el layout interno está montado (hay sesión).
+  useEffect(() => servicioSincronizacion.iniciar(), []);
 
-  useEffect(() => {
-    void actualizar();
-    const intervalo = window.setInterval(actualizar, 15_000);
-    const alCambiar = () => void actualizar();
-    window.addEventListener('online', alCambiar);
-    window.addEventListener('offline', alCambiar);
-    return () => {
-      window.clearInterval(intervalo);
-      window.removeEventListener('online', alCambiar);
-      window.removeEventListener('offline', alCambiar);
-    };
-  }, [actualizar]);
+  // Resultado de cada envío de la cola, incluidos los conflictos de inventario.
+  useEffect(
+    () =>
+      servicioSincronizacion.alSincronizar(({ origen, resultado, error }) => {
+        if (error) {
+          if (origen === 'manual') toast.error('No se pudo sincronizar', 'Intenta de nuevo en unos minutos.');
+          return;
+        }
+        if (!resultado) return;
+        if (resultado.con_conflicto > 0) {
+          toast.advertencia(
+            'Operaciones con conflicto',
+            `${resultado.con_conflicto} operación(es) fueron rechazadas por el servidor (p. ej. stock insuficiente) y requieren revisión.`,
+          );
+        } else if (resultado.interrumpida) {
+          toast.advertencia('Sincronización interrumpida', `Se enviaron ${resultado.sincronizadas}; quedan ${resultado.pendientes} en cola.`);
+        } else if (resultado.sincronizadas > 0) {
+          toast.exito('Sincronización completa', `${resultado.sincronizadas} operación(es) guardadas sin conexión ya están en el servidor.`);
+        }
+      }),
+    [toast],
+  );
 
   const sincronizar = useCallback(async () => {
-    if (sincronizando) return;
-    if (!enLinea) {
+    if (estado.sincronizando) return;
+    if (!estado.en_linea) {
       toast.advertencia('Sin conexión', 'Las operaciones se enviarán automáticamente cuando vuelva la red.');
       return;
     }
-    if (pendientes === 0) {
-      toast.info('Todo sincronizado', 'No hay operaciones pendientes.');
+    if (estado.pendientes - estado.con_conflicto <= 0) {
+      if (estado.con_conflicto > 0) toast.advertencia('Operaciones con conflicto', `${estado.con_conflicto} operación(es) requieren revisión.`);
+      else toast.info('Todo sincronizado', 'No hay operaciones pendientes.');
       return;
     }
-    setSincronizando(true);
-    try {
-      const r = await casosUso.sincronizacion.sincronizar.ejecutar();
-      if (r.con_conflicto > 0) toast.advertencia('Sincronización con conflictos', `${r.sincronizadas} enviadas, ${r.con_conflicto} requieren revisión.`);
-      else if (r.interrumpida) toast.advertencia('Sincronización interrumpida', `Se enviaron ${r.sincronizadas}; quedan ${r.pendientes}.`);
-      else toast.exito('Sincronización completa', `${r.sincronizadas} operación(es) enviadas.`);
-    } catch {
-      toast.error('No se pudo sincronizar', 'Intenta de nuevo en unos minutos.');
-    } finally {
-      setSincronizando(false);
-      await actualizar();
-    }
-  }, [sincronizando, enLinea, pendientes, toast, actualizar]);
+    await servicioSincronizacion.sincronizar('manual').catch(() => undefined);
+  }, [estado, toast]);
 
-  return { enLinea, pendientes, sincronizando, sincronizar };
+  return { enLinea: estado.en_linea, pendientes: estado.pendientes, sincronizando: estado.sincronizando, sincronizar };
 }
 
 function MenuModulos({ modulos, insignias, oscuro = true }: { modulos: ModuloSistema[]; insignias: Partial<Record<ClaveModulo, number>>; oscuro?: boolean }) {

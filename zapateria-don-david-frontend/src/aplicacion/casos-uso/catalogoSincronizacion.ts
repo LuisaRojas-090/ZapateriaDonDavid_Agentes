@@ -1,5 +1,6 @@
 import {
   ESQUEMA_FILTROS_CATALOGO,
+  ErrorAutenticacion,
   ErrorSinConexion,
   esErrorNegocio,
   numero,
@@ -131,7 +132,8 @@ export class SincronizarOperacionesPendientes {
         await this.repos.sincronizacion.marcarSincronizada(op.id);
         sincronizadas += 1;
       } catch (error) {
-        if (error instanceof ErrorSinConexion) {
+        // Sin red o con la sesión caducada no es un conflicto: la operación se reintenta después.
+        if (error instanceof ErrorSinConexion || error instanceof ErrorAutenticacion) {
           interrumpida = true;
           break;
         }
