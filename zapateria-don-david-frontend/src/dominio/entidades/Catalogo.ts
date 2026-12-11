@@ -14,6 +14,7 @@ import {
 } from '../comun/normalizadores';
 import type { FechaISO, Id } from '../comun/tipos';
 import { ESTADOS_APARTADO, type EstadoApartado } from './Apartado';
+import { normalizarFormaPago, type FormaPago } from './FormaPago';
 
 /**
  * Vistas públicas de solo lectura (módulo 12). Sus normalizadores construyen el objeto
@@ -65,6 +66,14 @@ export interface OpcionesFiltroCatalogo {
   tallas: number[];
 }
 
+/** Abono visible para el cliente: sin identificadores internos ni usuario que lo registró. */
+export interface AbonoPublico {
+  fecha: FechaISO;
+  monto: number;
+  forma_pago: FormaPago;
+  es_anticipo: boolean;
+}
+
 /** Consulta pública de un apartado por folio + teléfono del cliente. */
 export interface ApartadoPublico {
   folio: string;
@@ -75,6 +84,8 @@ export interface ApartadoPublico {
   total_abonado: number;
   saldo_restante: number;
   fecha_limite: FechaISO;
+  /** Historial de abonos (incluye el anticipo), del más antiguo al más reciente. */
+  abonos: AbonoPublico[];
 }
 
 function normalizarDisponibilidad(crudo: unknown): DisponibilidadSucursal {
@@ -128,5 +139,16 @@ export function normalizarApartadoPublico(crudo: unknown): ApartadoPublico {
     total_abonado: moneda(o.total_abonado),
     saldo_restante: moneda(o.saldo_restante),
     fecha_limite: fechaISO(o.fecha_limite),
+    abonos: lista(o.abonos, normalizarAbonoPublico),
+  };
+}
+
+function normalizarAbonoPublico(crudo: unknown): AbonoPublico {
+  const o = comoObjeto(crudo, 'abono');
+  return {
+    fecha: fechaISO(o.fecha),
+    monto: moneda(o.monto),
+    forma_pago: normalizarFormaPago(o.forma_pago),
+    es_anticipo: booleano(o.es_anticipo),
   };
 }
