@@ -92,7 +92,7 @@ export function BarraBusqueda({
               type="button"
               onClick={limpiar}
               aria-label="Limpiar búsqueda"
-              className={cx('rounded-md p-1 text-slate-400 transition-all duration-150 ease-in-out hover:bg-slate-100 hover:text-slate-600', FOCO_VISIBLE)}
+              className={cx('rounded-lg p-1 text-slate-400 transition-all duration-150 ease-in-out hover:bg-slate-100 hover:text-slate-600', FOCO_VISIBLE)}
             >
               <Icono nombre="close" />
             </button>

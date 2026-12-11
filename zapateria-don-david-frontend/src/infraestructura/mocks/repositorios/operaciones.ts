@@ -545,6 +545,10 @@ export class CatalogoPublicoMock extends RepositorioMock implements RepositorioC
         total_abonado: a.total_abonado,
         saldo_restante: a.saldo_restante,
         fecha_limite: a.fecha_limite,
+        abonos: this.bd.abonos
+          .filter((x) => x.apartado_id === a.id)
+          .sort((x, y) => x.fecha.localeCompare(y.fecha))
+          .map((x) => ({ fecha: x.fecha, monto: x.monto, forma_pago: x.forma_pago, es_anticipo: x.es_anticipo })),
       });
     });
   }

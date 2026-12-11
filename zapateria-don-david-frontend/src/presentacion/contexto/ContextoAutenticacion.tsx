@@ -22,7 +22,7 @@ import {
   type Sucursal,
   type ValoresInicioSesion,
 } from '@/dominio';
-import { casosUso } from '@/infraestructura/contenedor';
+import { casosUso, sesionApi } from '@/infraestructura/contenedor';
 import { ModalAvisoInactividad } from '@/presentacion/componentes/autenticacion/ModalAvisoInactividad';
 import { RUTAS_AUTENTICACION, type MotivoCierreSesion } from '@/presentacion/rutas/rutasAutenticacion';
 import { useMonitorInactividad } from './useMonitorInactividad';
@@ -209,6 +209,21 @@ export function ProveedorAutenticacion({
       return { ...actual, sucursalActivaId: sucursalId };
     });
   }, []);
+
+  // La API recibe la sucursal activa en `X-Sucursal-Activa`. Se fija durante el render (es idempotente)
+  // para que las primeras peticiones de las pantallas hijas ya la lleven.
+  sesionApi.establecerSucursalActiva(sesion?.sucursalActivaId ?? null);
+
+  // 401 del servidor (sesión caducada o revocada): limpiar y volver a /iniciar-sesion.
+  const estadoRef = useRef(estado);
+  estadoRef.current = estado;
+  useEffect(
+    () =>
+      sesionApi.alExpirarSesion(() => {
+        if (estadoRef.current === 'autenticado') void cerrarSesion('sesion-expirada');
+      }),
+    [cerrarSesion],
+  );
 
   const monitor = useMonitorInactividad({
     activo: estado === 'autenticado',

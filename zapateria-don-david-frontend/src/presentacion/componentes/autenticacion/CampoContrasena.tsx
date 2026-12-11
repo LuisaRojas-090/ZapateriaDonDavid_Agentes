@@ -77,7 +77,7 @@ export function CampoContrasena({
           aria-pressed={visible}
           aria-controls={id}
           className={cx(
-            'absolute inset-y-0 right-1 my-1 flex w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700',
+            'absolute inset-y-0 right-1 my-1 flex w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700',
             TRANSICION_RAPIDA,
             FOCO_VISIBLE,
           )}

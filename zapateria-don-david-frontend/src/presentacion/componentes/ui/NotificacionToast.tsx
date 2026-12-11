@@ -128,7 +128,7 @@ export function NotificacionToast({ toast, alCerrar }: NotificacionToastProps) {
           type="button"
           onClick={alCerrar}
           aria-label="Cerrar notificación"
-          className="rounded-md p-1 text-slate-400 transition-all duration-150 ease-in-out hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-400"
+          className="rounded-lg p-1 text-slate-400 transition-all duration-150 ease-in-out hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-400"
         >
           <Icono nombre="close" tamano="sm" />
         </button>

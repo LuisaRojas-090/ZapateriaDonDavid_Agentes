@@ -95,18 +95,19 @@ export const MATRIZ_PERMISOS: Record<RolUsuario, readonly Permiso[]> = {
 
 /** Módulos de navegación interna y el permiso que los habilita (los consume el agente 10-navegacion). */
 export const MODULOS_SISTEMA = [
-  { clave: 'panel', etiqueta: 'Panel principal', ruta: '/panel-principal', permiso: 'panel.ver' },
-  { clave: 'punto-venta', etiqueta: 'Punto de venta', ruta: '/punto-venta', permiso: 'ventas.registrar' },
-  { clave: 'apartados', etiqueta: 'Apartados', ruta: '/gestion-apartados', permiso: 'apartados.ver' },
-  { clave: 'clientes', etiqueta: 'Clientes', ruta: '/directorio-clientes', permiso: 'clientes.ver' },
-  { clave: 'inventario', etiqueta: 'Inventario y precios', ruta: '/inventario-precios', permiso: 'inventario.ver' },
-  { clave: 'movimientos', etiqueta: 'Movimientos de almacén', ruta: '/movimientos-almacen', permiso: 'movimientos.ver' },
-  { clave: 'traspasos', etiqueta: 'Traspasos', ruta: '/traspasos-sucursales', permiso: 'traspasos.ver' },
-  { clave: 'caja', etiqueta: 'Caja e informes', ruta: '/caja-informes', permiso: 'caja.corte' },
-  { clave: 'empleados', etiqueta: 'Empleados', ruta: '/gestion-empleados', permiso: 'empleados.gestionar' },
+  { clave: 'panel', etiqueta: 'Panel Principal', ruta: '/panel-principal', permiso: 'panel.ver' },
+  { clave: 'punto-venta', etiqueta: 'Punto de Venta', ruta: '/punto-venta', permiso: 'ventas.registrar' },
+  { clave: 'apartados', etiqueta: 'Gestión de Apartados', ruta: '/gestion-apartados', permiso: 'apartados.ver' },
+  { clave: 'clientes', etiqueta: 'Directorio de Clientes', ruta: '/directorio-clientes', permiso: 'clientes.ver' },
+  { clave: 'inventario', etiqueta: 'Inventario y Precios', ruta: '/inventario-precios', permiso: 'inventario.ver' },
+  { clave: 'movimientos', etiqueta: 'Movimientos de Almacén', ruta: '/movimientos-almacen', permiso: 'movimientos.ver' },
+  { clave: 'traspasos', etiqueta: 'Traspasos entre Sucursales', ruta: '/traspasos-sucursales', permiso: 'traspasos.ver' },
+  { clave: 'caja', etiqueta: 'Corte de Caja e Informes', ruta: '/caja-informes', permiso: 'caja.corte' },
+  { clave: 'empleados', etiqueta: 'Empleados y Roles', ruta: '/gestion-empleados', permiso: 'empleados.gestionar' },
   // Dueño (gestión total) y Gerente (su sucursal: rebaja máxima y horario · F04). Vendedor y Almacenista
   // conservan `sucursales.ver` solo para listas internas (sesión, destinos de traspaso), no para esta pantalla.
-  { clave: 'sucursales', etiqueta: 'Sucursales', ruta: '/gestion-sucursales', permiso: 'sucursales.editar_propia' },
+  { clave: 'sucursales', etiqueta: 'Gestión de Sucursales', ruta: '/gestion-sucursales', permiso: 'sucursales.editar_propia' },
+  { clave: 'registro-personal', etiqueta: 'Registro de Personal', ruta: '/registro-personal', permiso: 'empleados.gestionar' },
 ] as const satisfies readonly { clave: string; etiqueta: string; ruta: string; permiso: Permiso }[];
 
 export type ModuloSistema = (typeof MODULOS_SISTEMA)[number];
