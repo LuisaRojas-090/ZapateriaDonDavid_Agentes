@@ -23,7 +23,7 @@ export interface RepositorioLogistica {
   /** SELECT … FOR UPDATE de la existencia (0 si no hay registro). */
   bloquearExistencia(contexto: ContextoTransaccional, sucursalId: string, calzadoId: string): Promise<number>;
   /** Crea el registro de existencia si no existe (p. ej. destino de un traspaso o de un cambio de talla). */
-  ajustarExistencia(contexto: ContextoTransaccional, sucursalId: string, calzadoId: string, delta: number): Promise<void>;
+  ajustarExistencia(contexto: ContextoTransaccional, sucursalId: string, calzadoId: string, delta: number): Promise<number>;
 
   // Movimientos
   insertarMovimiento(contexto: ContextoTransaccional, movimiento: MovimientoAlmacen): Promise<MovimientoAlmacen>;
