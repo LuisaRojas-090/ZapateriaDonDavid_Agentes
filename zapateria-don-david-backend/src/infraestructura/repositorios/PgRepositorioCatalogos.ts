@@ -46,8 +46,10 @@ import type {
   ClienteConApartados,
   ClienteConResumen,
   ContextoTransaccional,
+  ExistenciaConApartados,
   FiltrosClientes,
   FiltrosEmpleados,
+  FiltrosExistencias,
   FiltrosInventario,
   FiltrosSucursales,
   HistorialPrecioDetallado,
@@ -617,6 +619,36 @@ export class PgRepositorioCatalogos implements RepositorioCatalogos {
 
   buscarCalzadoPorId(calzadoId: string, alcance: AlcanceSucursal = null): Promise<CalzadoConExistencias | null> {
     return this.#buscarConExistencias(this.#lector(), calzadoId, alcance);
+  }
+
+  async listarExistencias(filtros: FiltrosExistencias): Promise<ExistenciaConApartados[]> {
+    const condiciones = new Condiciones();
+    if (filtros.alcance) condiciones.agregar(`x.sucursal_id = ${condiciones.parametro(filtros.alcance)}::uuid`);
+    if (filtros.calzado_id) condiciones.agregar(`x.calzado_id = ${condiciones.parametro(filtros.calzado_id)}::uuid`);
+    if (filtros.solo_calzado_activo) condiciones.agregar('c.activo');
+    // Cada apartado reserva una unidad (UNIDADES_POR_APARTADO) que ya salió de `cantidad`.
+    const { rows } = await ejecutar(
+      this.#lector(),
+      `SELECT x.id, x.sucursal_id, x.calzado_id, x.cantidad,
+              (SELECT count(*)::int FROM apartados a
+                WHERE a.sucursal_id = x.sucursal_id AND a.calzado_id = x.calzado_id
+                  AND a.estado = 'VIGENTE') AS cantidad_apartada
+         FROM existencias_sucursal x
+         JOIN calzado c ON c.id = x.calzado_id
+         ${condiciones.where}
+        ORDER BY x.sucursal_id, c.marca, c.modelo, c.color, c.talla, x.id`,
+      condiciones.valores,
+    );
+    return rows.map((fila) => {
+      const r = comoRegistro(fila, 'ExistenciaSucursal');
+      return {
+        id: leerTexto(r, 'id', 'ExistenciaSucursal'),
+        sucursal_id: leerTexto(r, 'sucursal_id', 'ExistenciaSucursal'),
+        calzado_id: leerTexto(r, 'calzado_id', 'ExistenciaSucursal'),
+        cantidad: leerEntero(r, 'cantidad', 'ExistenciaSucursal'),
+        cantidad_apartada: leerEntero(r, 'cantidad_apartada', 'ExistenciaSucursal'),
+      };
+    });
   }
 
   async bloquearCalzado(contexto: ContextoTransaccional, calzadoId: string): Promise<Calzado | null> {

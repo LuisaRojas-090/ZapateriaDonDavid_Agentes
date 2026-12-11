@@ -58,7 +58,10 @@ function opcionesCors(origenes: readonly string[]): CorsOptions {
   return {
     // Peticiones sin `Origin` (curl, healthchecks, mismo origen) no son de navegador cruzado.
     origin: (origen, listo) => listo(null, origen === undefined || permitidos.has(origen)),
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
+    // El frontend usa `credentials: 'include'`: sin esto el navegador descarta la respuesta.
+    // Es seguro porque `origin` refleja solo orígenes de la lista blanca (nunca `*`).
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type', CABECERA_SUCURSAL_ACTIVA],
     exposedHeaders: [CABECERA_EXPIRACION_SESION, 'Retry-After', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset'],
     maxAge: 600,

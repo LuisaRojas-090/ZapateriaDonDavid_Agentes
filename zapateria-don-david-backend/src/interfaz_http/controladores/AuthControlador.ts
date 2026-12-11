@@ -11,6 +11,7 @@
  *   router.post('/recuperar',   autenticacionOpcional(casos.verificarSesion), c.solicitarRecuperacion);
  *   router.post('/restablecer', c.restablecerContrasena);
  *   router.get ('/perfil',      autenticar, c.perfil);
+ *   router.get ('/sesion',      autenticar, c.sesion);
  *   router.post('/logout',      autenticar, c.cerrarSesion);
  *   router.post('/registro',    autenticar, autorizarRoles('DUENO'), c.registrarEmpleado);
  *
@@ -47,6 +48,19 @@ export class AuthControlador {
     const perfil = await this.casos.consultarPerfil.ejecutar({ ...usuario, expira_en: usuario.sesion_expira_en });
     res.setHeader('Cache-Control', 'no-store');
     responder(res, 200, perfil);
+  };
+
+  /**
+   * GET /api/auth/sesion: sesión activa con la misma forma que `login` (perfil + token), para
+   * que el frontend restaure la sesión al recargar. Sin sesión válida, `verificarAutenticacion`
+   * responde 401 antes de llegar aquí. El token devuelto es el mismo que envió el cliente.
+   */
+  sesion: RequestHandler = async (req, res) => {
+    const usuario = usuarioDe(req);
+    const perfil = await this.casos.consultarPerfil.ejecutar({ ...usuario, expira_en: usuario.sesion_expira_en });
+    const token = /^Bearer\s+(\S+)$/i.exec(req.get('authorization')?.trim() ?? '')?.[1];
+    res.setHeader('Cache-Control', 'no-store');
+    responder(res, 200, { ...(token ? { token, tipo_token: 'Bearer' as const } : {}), ...perfil });
   };
 
   /** POST /api/auth/registro (solo DUENO) → 201. */

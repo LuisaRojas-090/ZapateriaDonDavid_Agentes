@@ -35,6 +35,7 @@ export function crearRutasAuth(casos: CasosUsoAutenticacion): Router {
   router.post('/recuperar', limiteRecuperacion, autenticacionOpcional(casos.verificarSesion), c.solicitarRecuperacion);
   router.post('/restablecer', limiteRecuperacion, c.restablecerContrasena);
   router.get('/perfil', autenticar, c.perfil);
+  router.get('/sesion', autenticar, c.sesion);
   router.post('/logout', autenticar, c.cerrarSesion);
   router.post('/registro', autenticar, autorizarRoles('DUENO'), c.registrarEmpleado);
   return router;

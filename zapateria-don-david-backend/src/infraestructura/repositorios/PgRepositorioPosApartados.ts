@@ -17,8 +17,10 @@ import {
   ErrorRecursoNoEncontrado,
   ErrorValidacion,
   comoRegistro,
+  leerBooleano,
   leerEntero,
   leerTexto,
+  normalizarAbonoApartado,
   normalizarApartado,
   normalizarCalzado,
   normalizarConfiguracionSucursal,
@@ -33,7 +35,9 @@ import {
   type Venta,
 } from '../../dominio/index.js';
 import type {
+  AbonoConContexto,
   ContextoTransaccional,
+  FiltrosAbonos,
   FiltrosApartados,
   FiltrosVentas,
   Paginacion,
@@ -440,6 +444,35 @@ export class PgRepositorioPosApartados implements RepositorioPosApartados {
       condiciones.valores,
     );
     return { elementos: rows.map(normalizarApartado), total: totalDe(conteo.rows) };
+  }
+
+  async listarAbonos(filtros: FiltrosAbonos): Promise<AbonoConContexto[]> {
+    const condiciones = new Condiciones();
+    if (filtros.alcance) condiciones.agregar(`a.sucursal_id = ${condiciones.parametro(filtros.alcance)}::uuid`);
+    if (filtros.apartado_id) condiciones.agregar(`b.apartado_id = ${condiciones.parametro(filtros.apartado_id)}::uuid`);
+    if (filtros.desde) condiciones.agregar(`b.fecha >= ${condiciones.parametro(filtros.desde)}`);
+    if (filtros.hasta) condiciones.agregar(`b.fecha <= ${condiciones.parametro(filtros.hasta)}`);
+    // El anticipo se inserta como el primer abono del apartado (orden fecha, id).
+    const { rows } = await ejecutar(
+      this.#lector(),
+      `SELECT b.id, b.apartado_id, b.monto::text AS monto, b.metodo_pago, b.usuario_id, b.fecha,
+              b.operacion_offline_uuid, a.sucursal_id,
+              (b.id = (SELECT p.id FROM abonos_apartado p WHERE p.apartado_id = b.apartado_id
+                        ORDER BY p.fecha, p.id LIMIT 1)) AS es_anticipo
+         FROM abonos_apartado b
+         JOIN apartados a ON a.id = b.apartado_id
+         ${condiciones.where}
+        ORDER BY b.fecha DESC, b.id`,
+      condiciones.valores,
+    );
+    return rows.map((fila) => {
+      const r = comoRegistro(fila, 'AbonoApartado');
+      return {
+        ...normalizarAbonoApartado(r),
+        sucursal_id: leerTexto(r, 'sucursal_id', 'AbonoApartado'),
+        es_anticipo: leerBooleano(r, 'es_anticipo', 'AbonoApartado'),
+      };
+    });
   }
 
   async registrarAbono(
