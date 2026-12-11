@@ -3,7 +3,8 @@
  *
  * Variables de entorno (además de las de BD y JWT que leen sus módulos):
  *   PORT              Puerto HTTP (por omisión 3000, el que espera el frontend).
- *   CORS_ORIGENES     Orígenes permitidos separados por comas (desarrollo: Vite en :5173).
+ *   CORS_ORIGIN       Orígenes permitidos separados por comas (desarrollo: Vite en :5173).
+ *                     `CORS_ORIGENES` se acepta como alias heredado.
  *   TRUST_PROXY       `true`, número de saltos o lista de IPs del proxy inverso.
  *   WHATSAPP_TIENDA   WhatsApp general (12–13 dígitos) para el detalle del catálogo público.
  *   LIMITE_CUERPO_JSON  Tamaño máximo del cuerpo JSON (por omisión 1mb).
@@ -67,7 +68,7 @@ function iniciar(): void {
   const contenedor = crearContenedorPg({ whatsappTienda: leerWhatsappTienda() });
   const opciones = opcionesAplicacionDesdeEntorno();
   if (opciones.origenesCors.length === 0) {
-    console.warn('[servidor] CORS_ORIGENES está vacío: ningún origen de navegador externo podrá usar la API.');
+    console.warn('[servidor] CORS_ORIGIN está vacío: ningún origen de navegador externo podrá usar la API.');
   }
 
   const app = crearAplicacion(contenedor, opciones);

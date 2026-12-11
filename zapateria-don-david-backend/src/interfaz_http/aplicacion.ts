@@ -5,7 +5,7 @@
  * Orden de middlewares:
  *   1. `trust proxy` (si `TRUST_PROXY` lo indica) → `req.ip` real para el rate limiting.
  *   2. `helmet` → cabeceras de seguridad (API solo JSON).
- *   3. `cors` → orígenes de `CORS_ORIGENES` (por omisión el Vite local en desarrollo).
+ *   3. `cors` → orígenes de `CORS_ORIGIN` (por omisión el Vite local en desarrollo).
  *   4. `express.json` → cuerpo JSON con límite de tamaño.
  *   5. `interceptorSanitizacionCostos` → global, ANTES de los routers: elimina costos y
  *      márgenes de cualquier respuesta a roles sin `costos.ver` y a visitantes.
@@ -36,7 +36,8 @@ const ORIGENES_DESARROLLO = ['http://localhost:5173', 'http://127.0.0.1:5173'];
 /** Lee la configuración HTTP de las variables de entorno. */
 export function opcionesAplicacionDesdeEntorno(): OpcionesAplicacion {
   const produccion = process.env['NODE_ENV'] === 'production';
-  const textoOrigenes = process.env['CORS_ORIGENES']?.trim();
+  // `CORS_ORIGIN` es el nombre oficial; `CORS_ORIGENES` se acepta por compatibilidad.
+  const textoOrigenes = (process.env['CORS_ORIGIN'] ?? process.env['CORS_ORIGENES'])?.trim();
   const origenesCors = textoOrigenes
     ? textoOrigenes.split(',').map((origen) => origen.trim()).filter((origen) => origen !== '')
     : produccion

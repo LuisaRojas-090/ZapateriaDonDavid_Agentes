@@ -22,6 +22,29 @@ import {
 const CANDADO_MIGRACIONES = 731_200_301;
 const PATRON_MIGRACION = /^\d{3}_[a-z0-9_]+\.sql$/;
 
+/**
+ * Migraciones que todo despliegue debe contener: 001 crea el esquema y 002 vuelve
+ * inmutable `historial_precios`. Si falta alguna, no se aplica nada.
+ */
+export const MIGRACIONES_REQUERIDAS = [
+  '001_esquema_inicial.sql',
+  '002_historial_precios_inmutable.sql',
+] as const;
+
+/** Exige las migraciones requeridas y una numeración consecutiva sin huecos ni duplicados (001, 002, …). */
+export function validarSecuencia(nombres: readonly string[]): void {
+  const faltantes = MIGRACIONES_REQUERIDAS.filter((requerida) => !nombres.includes(requerida));
+  if (faltantes.length > 0) {
+    throw new Error(`Faltan migraciones obligatorias en ${DIRECTORIO_MIGRACIONES}: ${faltantes.join(', ')}.`);
+  }
+  nombres.forEach((nombre, indice) => {
+    const esperado = String(indice + 1).padStart(3, '0');
+    if (!nombre.startsWith(`${esperado}_`)) {
+      throw new Error(`Secuencia de migraciones inválida: se esperaba ${esperado}_*.sql y se encontró ${nombre}.`);
+    }
+  });
+}
+
 export interface ResultadoMigracion {
   aplicadas: string[];
   omitidas: string[];
@@ -69,6 +92,7 @@ export async function aplicarMigraciones(): Promise<ResultadoMigracion> {
   if (migraciones.length === 0) {
     throw new Error(`No hay migraciones en ${DIRECTORIO_MIGRACIONES}.`);
   }
+  validarSecuencia(migraciones.map((migracion) => migracion.nombre));
   const resultado: ResultadoMigracion = { aplicadas: [], omitidas: [] };
   for (const migracion of migraciones) {
     try {
